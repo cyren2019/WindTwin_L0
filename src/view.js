@@ -60,56 +60,56 @@ const gearwheel=(x,y,r)=>`<g transform="translate(${x} ${y}) scale(.64 1)">
 ${str(18,j=>`<rect x="-4.6" y="${-r-5}" width="9.2" height="9" transform="rotate(${j*20})" fill="#90b0c1" stroke="#25495b"/>`)}
 <circle r="${r}" fill="url(#alloy)" stroke="#bbd8e2"/><circle r="${r*.67}" fill="#16364a" stroke="#44697a"/><circle r="${r*.44}" fill="url(#steel)" stroke="#b0dbe7"/><circle r="${r*.19}" fill="#1e4656"/>
 ${str(6,j=>`<circle cy="${-r*.79}" r="2.1" transform="rotate(${j*60})" fill="#233c4c"/>`)}</g>`;
-const annotation=(k,x,y,ax,ay,label,w=96)=>pick(k,`<path d="M${x} ${y}V${(ay+y)/2}L${ax} ${ay}" stroke="#92b7c9" stroke-width="1.15" fill="none"/><circle class="rim" r="3" cx="${x}" cy="${y}" fill="#afe7ed"/>
-<rect class="tag" x="${ax-w/2}" y="${ay-15}" width="${w}" height="30" rx="6" fill="#112f40" stroke="#427085"/>
-<text class="lbl" x="${ax}" y="${ay+5}" fill="#dcebf0" font-size="14.5" text-anchor="middle">${label}</text>`);
+const annotation=(k,x,y,ax,ay,label,w=78)=>pick(k,`<path d="M${x} ${y}V${(ay+y)/2}L${ax} ${ay}" stroke="#5aa8bd" stroke-width="1" fill="none" opacity=".85"/><circle class="rim" r="2.8" cx="${x}" cy="${y}" fill="#9ff3f2" stroke="#0e2c3d"/>
+<rect class="tag" x="${ax-w/2}" y="${ay-12}" width="${w}" height="24" rx="4" fill="#0c2c3d" stroke="#3b8a9e"/>
+<text class="lbl" x="${ax}" y="${ay+4.5}" fill="#cfeef4" font-size="12.5" text-anchor="middle" font-family="Consolas,monospace">${label}</text>`);
 function cut(){
   const dd=config.type==='DD',df=config.type==='DF',genX=dd?347:485,gr=dd?72:52;
+  const flat='fill="#0f3446" fill-opacity=".42" stroke="#6fc8da" stroke-width="1.6"';
   return defs+`
-<path d="M362 288L349 434H506L492 288Z" fill="url(#tower)" opacity=".81"/>
-${[303,311,320].map(y=>`<path d="M360 ${y}q65 17 136 0" stroke="#112d42" stroke-width="5" fill="none"/>`).join('')}
-<rect x="322" y="270" width="204" height="36" rx="11" fill="url(#alloy)" stroke="#72a2b4"/>
-<path d="M177 164L224 125Q241 110 292 110H655Q718 112 728 150L744 231Q748 272 714 283L272 291L183 260Z" fill="url(#glass)" fill-opacity=".21" stroke="#8fc2d5" stroke-width="1.5"/>
-<path d="M201 171L241 138Q253 128 300 128H659Q693 128 706 153L722 226Q729 252 694 263L273 271L201 247Z" stroke="#6696ae" stroke-dasharray="5 5" fill="#0e2b3b" fill-opacity=".42"/>
-<path d="M224 258H708L690 273L247 277Z" fill="url(#alloy)" stroke="#84aabd"/>
-<path d="M270 114L260 137V269L273 289M625 111L617 134V269L636 285" stroke="#86aebf" opacity=".55" fill="none"/>
-<path d="M637 110V85H674M662 85V74M653 74H673" stroke="#8eacbd" stroke-width="3" fill="none"/>
-<path d="M475 240V278H635V232M681 254V298H548V363" stroke="#dd995c" stroke-width="3" fill="none"/>
-${df?'<path d="M535 249V292H564V363" stroke="#ffbe77" stroke-width="2.5" fill="none"/>':''}
-<path d="M157 211H701" stroke="#98c3d8" stroke-dasharray="10 6" opacity=".3"/>
-${pick('shaft',cylinder(173,209,dd?228:375,14,'steel','rim')+[240,288].map(x=>`<path d="M${x-10} 254v-45a18 25 0 0 1 36 0v45z" fill="#427080" stroke="#9bb4c6"/>${cylinder(x-2,209,16,24,'alloy','rim')}`).join('')+cylinder(212,209,95,10))}
-${pick('gen',`<path d="M${genX} 183L${genX+13} 256H580V174Z" fill="#2a5b70"/>
-${cylinder(genX+26,203,550-genX,gr,'alloy','rim')}
-${str(dd?20:10,j=>`<path d="M${genX+36+j*7} ${204-gr}v${gr*2-3}" stroke="#103846" stroke-opacity=".76" stroke-width="3.6"/>`)}
-${cylinder(genX+5,203,36,gr*.94,'copper','rim')}
-${str(7,j=>`<path d="M${genX+6+j*5} ${205-gr*.94}v${gr*1.88-4}" stroke="#71371e" stroke-width="2" opacity=".65"/>`)}
-${cylinder(genX,203,10,gr*.79,'steel','rim')}${cylinder(genX-10,206,14,17)}
-<path d="M${genX+60} 177h53v34h-53Z" fill="#254a5a" stroke="#77bfc7"/>
-<text x="${genX+87}" y="198" text-anchor="middle" font-size="13" fill="#c4deea">${df?'DFIG':'PMSG'}</text>`)}
-${dd?'':pick('gear',`<path class="rim" d="M339 172L360 148H422L453 169V246L435 258H353L332 239Z" fill="#40718a" stroke="#96b4c5"/>
-<path d="M348 180L370 160H425L443 181V235H350Z" fill="#15384c" stroke="#6a8da3"/>
-${gearwheel(378,203,39)}${gearwheel(419,181,22)}${gearwheel(423,224,14)}
-${cylinder(326,209,33,15,'steel','rim')}`)}
-${pick('conv',`<path class="rim" d="M626 152L639 141H702L714 159V251H626Z" stroke="#8daebe" fill="url(#alloy)"/><rect x="626" y="154" width="75" height="98" fill="#143846" stroke="#83b3c5"/>
-${str(3,j=>`<g transform="translate(${631+j*23} 159)"><rect width="19" height="86" rx="2" stroke="#8eb8c7" fill="url(#teal)"/>${str(10,n=>`<path d="M4 ${29+n*4}h11" stroke="#112e40" stroke-width="2"/>`)}<circle cx="9" cy="11" r="3" fill="#92ffe1"/></g>`)}`)}
-${pick('ctrl',`<rect class="rim" x="531" y="128" width="74" height="22" rx="3" fill="#174953" stroke="#7cccd0"/>${str(6,i=>`<path d="M${539+i*10} 133v12" stroke="#94d4de" stroke-width="4"/>`)}`)}
+<path d="M16 34V18H32 M778 18H794V34 M16 374V390H32 M778 390H794V374" fill="none" stroke="#489fb5" stroke-width="1.5" opacity=".8"/>
+<path d="M362 288L353 425H503L492 288Z" class="rim" ${flat}/>
+<path d="M358 330H499M356 370H501" stroke="#3f8fa5" stroke-width="1.2" opacity=".7"/>
+<rect x="322" y="270" width="204" height="36" rx="11" ${flat}/>
+<path d="M177 164L224 125Q241 110 292 110H655Q718 112 728 150L744 231Q748 272 714 283L272 291L183 260Z" fill="none" stroke="#7fdff0" stroke-width="1.4" stroke-dasharray="7 6" opacity=".8"/>
+<path d="M224 258H708L690 273L247 277Z" ${flat}/>
+<path d="M567 150V170H662V154" stroke="#5ce8dc" stroke-width="1.4" fill="none" stroke-dasharray="4 4" opacity=".8"/>
+${pick('shaft',`<rect class="rim" x="173" y="195" width="${dd?228:375}" height="28" rx="6" ${flat}/>
+${[240,288].map(x=>`<rect x="${x-9}" y="181" width="18" height="56" rx="5" fill="#0f3446" fill-opacity=".6" stroke="#6fc8da" stroke-width="1.4"/>`).join('')}
+<rect x="212" y="199" width="95" height="20" rx="5" ${flat}/>`)}
+${pick('gen',`<rect class="rim" x="${genX}" y="${203-gr}" width="${576-genX}" height="${gr*2}" rx="${Math.round(gr*.42)}" ${flat}/>
+<rect x="${genX+8}" y="${203-gr+7}" width="${560-genX}" height="${gr*2-14}" rx="${Math.round(gr*.3)}" fill="none" stroke="#3f8fa5" stroke-width="1" opacity=".7"/>
+${str(df?10:14,j=>`<path d="M${genX+18+j*((540-genX)/(df?10:14))} ${203-gr+9}v${gr*2-18}" stroke="${df?'#ffbe77':'#5ce8dc'}" stroke-width="1.6" opacity=".72"/>`)}
+<rect x="${genX+4}" y="${203-12}" width="58" height="24" rx="4" fill="#0c2c3d" stroke="${df?'#c98f55':'#3b9a96'}"/>
+<text x="${genX+33}" y="${203+4}" text-anchor="middle" font-size="12" font-family="Consolas,monospace" fill="${df?'#ffcf94':'#8ff3e8'}">${df?'DFIG':'PMSG'}</text>
+<rect x="${genX-14}" y="188" width="22" height="30" rx="5" fill="#0f3446" fill-opacity=".6" stroke="#6fc8da" stroke-width="1.4"/>`)}
+${dd?'':pick('gear',`<path class="rim" d="M339 172L360 148H422L453 169V246L435 258H353L332 239Z" ${flat}/>
+<circle cx="383" cy="203" r="34" fill="#0f3446" fill-opacity=".7" stroke="#7fdff0" stroke-width="1.6"/>
+<circle cx="383" cy="203" r="20" fill="none" stroke="#4a93a8" stroke-width="1.3"/>
+${str(8,j=>`<path d="M383 169v-8" transform="rotate(${j*45} 383 203)" stroke="#7fdff0" stroke-width="3" stroke-linecap="round"/>`)}
+<circle cx="383" cy="203" r="4" fill="#7fdff0"/>
+<circle cx="422" cy="181" r="15" fill="#0f3446" fill-opacity=".7" stroke="#7fdff0" stroke-width="1.5"/>`)}
+${pick('conv',`<rect class="rim" x="624" y="140" width="80" height="112" rx="6" fill="#0f3446" fill-opacity=".42" stroke="#6fc8da" stroke-width="1.6"/>
+${str(3,j=>`<g transform="translate(${632+j*23} 150)"><rect width="19" height="92" rx="3" fill="#0f3446" fill-opacity=".7" stroke="#5ce8dc" stroke-width="1.3"/>${str(8,n=>`<path d="M5 ${20+n*7}h9" stroke="#5ce8dc" stroke-width="1.4" opacity=".65"/>`)}</g>`)}`)}
+${pick('ctrl',`<rect class="rim" x="531" y="126" width="74" height="24" rx="4" fill="#0f3446" fill-opacity=".6" stroke="#5ce8dc" stroke-width="1.4"/>
+${str(6,i=>`<path d="M${540+i*11} 132v12" stroke="#5ce8dc" stroke-width="2.4" opacity=".8"/>`)}`)}
 ${pick('aero',`<g transform="translate(153 209) scale(.61 1)"><g id="wheel">${str(3,j=>`<g transform="rotate(${j*120})">
-<path class="rim" d="M-13 -26L-24 -80Q-31 -116 -17 -158L1 -237Q5 -246 8 -234L23 -102Q26 -78 14 -26Z" fill="url(#tower)" stroke="#b8dbe4" stroke-width="1.5"/>
-<path d="M-12 -27L-21 -96L1 -232L-5 -101Z" fill="#d9f4f4" opacity=".28"/>
-<path d="M-16 -40H16V-23H-16Z" fill="url(#alloy)" stroke="#8fe8d3"/>
-</g>`)}</g></g>${cylinder(137,209,60,38,'steel','rim')}`)}
-${pick('pitch',`<ellipse cx="151" cy="209" rx="31" ry="43" stroke="#0b222d" stroke-width="5" fill="url(#copper)"/>
-<ellipse class="rim" cx="145" cy="209" rx="23" ry="35" stroke="#dee8e7" stroke-width="2" fill="url(#alloy)"/>
-<path d="M143 178Q92 190 86 209Q92 227 143 240Q171 215 143 178" stroke="#91c9d4" fill="url(#steel)"/>
-<ellipse cx="145" cy="209" rx="8" ry="14" fill="#345869" stroke="#a1d1da"/>`)}
-${annotation('aero',145,146,80,56,'风轮气动')}
-${annotation('shaft',274,193,282,69,'主轴与轴承',106)}
-${dd?'':annotation('gear',383,157,405,48,df?'高速齿轮箱':'中速齿轮箱',110)}
-${annotation('ctrl',567,131,542,65,'主控策略')}
-${annotation('pitch',158,239,140,339,'变桨执行器',115)}
-${annotation('gen',dd?406:511,245,dd?370:464,353,df?'双馈发电机':'永磁发电机',117)}
-${annotation('conv',662,249,679,336,df?'部分功率变流器':'全功率变流器',142)}
-<g font-size="12.5" fill="#94baca"><text x="23" y="405">概念剖面 · 部件未按实际比例绘制</text><text x="786" y="405" text-anchor="end">选择标签查看状态</text></g>`;
+<path class="rim" d="M-13 -26L-24 -80Q-31 -116 -17 -158L1 -237Q5 -246 8 -234L23 -102Q26 -78 14 -26Z" fill="#0f3446" fill-opacity=".55" stroke="#8fe3ea" stroke-width="2.6"/>
+<path d="M-10 -30L-18 -100L1 -225L-4 -100Z" fill="#5ce8dc" fill-opacity=".18"/>
+</g>`)}</g></g>
+<ellipse class="rim" cx="153" cy="209" rx="26" ry="38" fill="#0f3446" fill-opacity=".42" stroke="#6fc8da" stroke-width="1.6"/>
+<ellipse cx="153" cy="209" rx="12" ry="18" fill="none" stroke="#4a93a8" stroke-width="1.2"/>`)}
+${pick('pitch',`<ellipse class="rim" cx="151" cy="209" rx="30" ry="44" fill="none" stroke="#5ce8dc" stroke-width="1.6"/>
+<ellipse cx="145" cy="209" rx="22" ry="34" fill="#0f3446" fill-opacity=".42" stroke="#6fc8da" stroke-width="1.5"/>
+<ellipse cx="145" cy="209" rx="8" ry="13" fill="none" stroke="#4a93a8" stroke-width="1.2"/>`)}
+${annotation('aero',145,146,80,56,'风轮气动',66)}
+${annotation('shaft',274,193,282,69,'主轴与轴承',80)}
+${dd?'':annotation('gear',383,157,405,48,df?'高速齿轮箱':'中速齿轮箱',88)}
+${annotation('ctrl',567,131,542,65,'主控策略',66)}
+${annotation('pitch',158,239,140,339,'变桨执行器',80)}
+${annotation('gen',dd?406:511,245,dd?370:464,353,df?'双馈发电机':'永磁发电机',88)}
+${annotation('conv',662,249,679,336,df?'部分功率变流器':'全功率变流器',104)}
+<g font-family="Consolas,monospace" font-size="11.5" fill="#7fb3c4"><text x="24" y="412">NACELLE CUTAWAY · 机舱透视示意</text><text x="786" y="412" text-anchor="end">SCHEMATIC · NOT TO SCALE · 选择标签查看状态</text></g>`;
 }
 function graph(){
   const df=config.type==='DF',dd=config.type==='DD';
