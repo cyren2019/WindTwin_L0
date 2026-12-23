@@ -6,18 +6,56 @@ const WindTwinFormat = (basis => {
   const types={DF:'高速双馈',DD:'永磁直驱',MS:'永磁半直驱'};
   const slots={aero:'风轮气动',pitch:'变桨执行器',shaft:'传动链',gear:'速比/齿轮箱',gen:'发电机',conv:'变流器',ctrl:'主控策略'};
   const tags={
-    aero:['cp-table'],pitch:['three-pitch-lag'],shaft:['two-mass'],gear:['fixed-ratio'],
-    gen:['dfig','pmsg'],conv:['torque-lag'],ctrl:['ccwe87df-control','speed-pi'],
+    aero:['cp-table'],pitch:['three-pitch-lag'],shaft:['one-mass','two-mass','three-mass'],
+    gear:['fixed-ratio','inertia','planetary'],gen:['dfig','pmsg','dfig-dq','pmsg-dq'],
+    conv:['torque-lag','dc-link'],ctrl:['ccwe87df-control','speed-pi'],
   };
   const baseFields={
     aero:{R:['风轮半径','m',1,250], rho:['空气密度','kg/m³',.5,2]},
     pitch:{tauB:['变桨执行时间常数','s',.02,10],rate:['内置指令限速','°/s',.1,50]},
-    shaft:{Jtwtg:['风轮惯量系数','s',.00001,200],Jtgen:['发电机惯量系数','s',.00001,200],
+  };
+  const shaftFields={
+    'one-mass':{Jtot:['等值惯量系数','s',.00001,400],Dtot:['等值阻尼系数','pu',0,2000],Winit:['初始转速','pu',.06,2]},
+    'two-mass':{Jtwtg:['风轮惯量系数','s',.00001,200],Jtgen:['发电机惯量系数','s',.00001,200],
       Dsh:['轴系阻尼系数','pu',0,2000],Ksh:['轴系刚度系数','pu/s',.01,100000],Winit:['初始转速','pu',.06,2]},
-    gear:{rotorRpm:['风轮转速基准','rpm',.1,200],genRpm:['发电机转速基准','rpm',.1,10000],etaB:['传动效率','',.5,1]},
-    gen:{etaG:['发电机效率','',.5,1],genRadPerRpm:['机侧转速换算系数','rad/s/rpm',.1,.11]},
-    conv:{tauT:['转矩响应时间','s',.02,10],torqueRate:['内置转矩指令限速','N·m/s',1,1e9],
+    'three-mass':{Jtwtg:['风轮惯量系数','s',.00001,200],Jtmid:['中间轴/齿轮箱惯量系数','s',.00001,200],
+      Jtgen:['发电机惯量系数','s',.00001,200],Ksh:['低速轴刚度系数','pu/s',.01,100000],
+      Dsh:['低速轴阻尼系数','pu',0,2000],Ksh2:['高速轴刚度系数','pu/s',.01,100000],
+      Dsh2:['高速轴阻尼系数','pu',0,2000],Winit:['初始转速','pu',.06,2]},
+  };
+  const gearFields={
+    'fixed-ratio':{rotorRpm:['风轮转速基准','rpm',.1,200],genRpm:['发电机转速基准','rpm',.1,10000],etaB:['传动效率','',.5,1]},
+    inertia:{rotorRpm:['风轮转速基准','rpm',.1,200],genRpm:['发电机转速基准','rpm',.1,10000],etaB:['传动效率','',.5,1],
+      Jtgear:['齿轮箱折算惯量系数','s',0,200]},
+    planetary:{rotorRpm:['风轮转速基准','rpm',.1,200],genRpm:['发电机转速基准','rpm',.1,10000],etaB:['传动效率','',.5,1],
+      stageRatio:['行星级变比','',1,100],Kmesh:['行星级啮合刚度系数','pu/s',.01,100000],Dmesh:['行星级啮合阻尼系数','pu',0,2000]},
+  };
+  const genFields={
+    dfig:{etaG:['发电机效率','',.5,1],genRadPerRpm:['机侧转速换算系数','rad/s/rpm',.1,.11],syncRpm:['发电机同步转速','rpm',1,10000]},
+    pmsg:{etaG:['发电机效率','',.5,1],genRadPerRpm:['机侧转速换算系数','rad/s/rpm',.1,.11]},
+    'dfig-dq':{genRadPerRpm:['机侧转速换算系数','rad/s/rpm',.1,.11],syncRpm:['发电机同步转速','rpm',1,10000],
+      poles:['极对数','',1,100],vRated:['额定线电压','V',100,20000],Rs:['定子电阻','Ω',0,10],Rr:['转子电阻','Ω',0,10],
+      Ls:['定子电感','H',.00001,10],Lr:['转子电感','H',.00001,10],Lm:['激磁电感','H',.00001,10]},
+    'pmsg-dq':{genRadPerRpm:['机侧转速换算系数','rad/s/rpm',.1,.11],poles:['极对数','',1,100],
+      vRated:['额定线电压','V',100,20000],Rs:['定子电阻','Ω',0,10],Ld:['d 轴电感','H',.00001,10],
+      Lq:['q 轴电感','H',.00001,10],psi:['永磁磁链','Wb',.01,1000]},
+  };
+  const convFields={
+    'torque-lag':{tauT:['转矩响应时间','s',.02,10],torqueRate:['内置转矩指令限速','N·m/s',1,1e9],
       torqueMax:['机侧转矩上限','N·m',1,1e9],etaC:['变流器效率','',.5,1],limit:['支路容量（0 代表未给定）','MW',0,30]},
+    'dc-link':{tauT:['转矩响应时间','s',.02,10],torqueRate:['内置转矩指令限速','N·m/s',1,1e9],
+      torqueMax:['机侧转矩上限','N·m',1,1e9],etaC:['变流器效率','',.5,1],limit:['支路容量（0 代表未给定）','MW',0,30],
+      Cdc:['直流母线电容','F',.0001,10],Vdc0:['初始母线电压','V',100,20000],VdcMax:['母线过压阈值','V',110,22000],
+      Vchopper:['chopper 投入电压','V',110,22000],Rchopper:['chopper 制动电阻','Ω',.1,1e6],
+      Imax:['网侧电流上限','A',1,200000],modIndex:['最大调制比','',.1,1.2]},
+  };
+  const kernelInfo={
+    shaft:{'one-mass':['单质量刚体','L0'],'two-mass':['两质量轴系','L1'],'three-mass':['三质量轴系','L2']},
+    gear:{'fixed-ratio':['定比齿轮箱','L0'],inertia:['惯量齿轮箱','L1/L2'],planetary:['行星级齿轮箱','L2']},
+    gen:{dfig:['双馈功率流','L1'],pmsg:['永磁功率流','L1'],'dfig-dq':['双馈 DQ','L2'],'pmsg-dq':['永磁 DQ','L2']},
+    conv:{'torque-lag':['转矩滞后','L0/L1'],'dc-link':['直流母线','L2']},
+    aero:{'cp-table':['Cp 查表','L0/L1']},pitch:{'three-pitch-lag':['三叶片一阶','L1']},
+    ctrl:{'ccwe87df-control':['CCWE87DF 主控','L1'],'speed-pi':['转速 PI','L1']},
   };
   const controls={
     'ccwe87df-control':{rated:['功率基准','MW',.01,50],lowRpm:['低速给定','rpm',1,10000],
@@ -49,7 +87,8 @@ const WindTwinFormat = (basis => {
     Object.keys(obj).every(k=>allowed.includes(k));
   const clone=structuredClone;
   const slotFields=(slot,component)=>slot==='ctrl'?controls[component.kernel]:
-    slot==='gen'&&component.kernel==='dfig'?{...baseFields.gen,syncRpm:['发电机同步转速','rpm',1,10000]}:baseFields[slot];
+    slot==='shaft'?shaftFields[component.kernel]:slot==='gear'?gearFields[component.kernel]:
+    slot==='gen'?genFields[component.kernel]:slot==='conv'?convFields[component.kernel]:baseFields[slot];
   const fieldsFor=model=>Object.fromEntries(Object.keys(slots).map(k=>[k,slotFields(k,model.components[k])]));
   const flatten=model=>Object.assign({},...Object.values(model.components).map(c=>c.params));
   const versionOf=c=>c?.format===format&&c?.version===2;
@@ -91,6 +130,7 @@ const WindTwinFormat = (basis => {
     for(const [k,[,unit,lo,hi]] of Object.entries(fields)){
       assert(inRange(c.params[k],lo,hi),slot+'.'+k+' 需为 '+lo+'～'+hi+' '+unit);
     }
+    if(slot==='gen'&&String(c.kernel).endsWith('-dq'))assert(Number.isInteger(c.params.poles),'极对数需为整数');
     if(Object.hasOwn(c,'provenance'))provenance(c.provenance,slot+'.provenance');
     const d=c.data;
     if(slot==='aero'){
@@ -132,12 +172,25 @@ const WindTwinFormat = (basis => {
     for(const [k,c] of Object.entries(m.components))component(k,c);
     provenance(m.provenance,'整机');
     const p=flatten(m),isDf=m.type==='DF';
-    assert(m.components.gen.kernel===(isDf?'dfig':'pmsg'),'发电机类型与整机拓扑不符');
+    const genK=m.components.gen.kernel,convK=m.components.conv.kernel,shaftK=m.components.shaft.kernel,
+      gearK=m.components.gear.kernel;
+    assert((isDf?['dfig','dfig-dq']:['pmsg','pmsg-dq']).includes(genK),'发电机类型与整机拓扑不符');
+    assert(!genK.endsWith('-dq')||convK==='dc-link','DQ 发电机内核需要直流母线（dc-link）变流器内核');
+    assert(m.type!=='DD'||gearK==='fixed-ratio','直驱机型没有齿轮箱，只能使用 fixed-ratio');
+    assert(gearK!=='planetary'||shaftK==='three-mass','行星级齿轮箱需要三质量轴系内核');
     assert(m.type==='DD'?(Math.abs(p.genRpm-p.rotorRpm)<1e-8&&p.etaB===1):p.genRpm>p.rotorRpm,'直驱速比应为 1，齿轮机型需有增速比');
     assert(m.components.ctrl.kernel!=='ccwe87df-control'||isDf,'CCWE87DF 主控内核需要双馈拓扑');
     // Keep the 10 ms explicit integrator within a conservative bound on the elastic mode.
-    const j=1/p.Jtwtg+1/p.Jtgen;
-    assert(dt*Math.sqrt(p.Ksh*j)<=.8&&dt*p.Dsh*j<=.8,'轴系参数过快，当前 10 ms 模型步长不适用');
+    if(shaftK==='two-mass'){
+      const j=1/p.Jtwtg+1/p.Jtgen;
+      assert(dt*Math.sqrt(p.Ksh*j)<=.8&&dt*p.Dsh*j<=.8,'轴系参数过快，当前 10 ms 模型步长不适用');
+    }else if(shaftK==='three-mass'){
+      const k2=gearK==='planetary'?p.stageRatio*p.Kmesh:p.Ksh2;
+      const d2=gearK==='planetary'?p.stageRatio*p.Dmesh:p.Dsh2;
+      const j1=1/p.Jtwtg+1/p.Jtmid,j2=1/p.Jtmid+1/p.Jtgen,step=dt/4;
+      assert(step*Math.sqrt(p.Ksh*j1)<=.8&&step*p.Dsh*j1<=.8&&step*Math.sqrt(k2*j2)<=.8&&step*d2*j2<=.8,
+        '轴系参数过快，当前 10 ms 模型步长不适用');
+    }
     if(m.geometry!==undefined)assert(exact(m.geometry,['hubHeightM'])&&inRange(m.geometry.hubHeightM,p.R+1.01,350),'轮毂高度需高于扫掠半径');
     if(m.originalWind!==undefined)rowsOf(m.originalWind,false);
     const w=m.wind,neededWind=['mode','lo','hi','seed'];
@@ -170,7 +223,10 @@ const WindTwinFormat = (basis => {
   function shaftOnBase(params,from,to){
     const power=from.powerMW/to.powerMW,lr=power*(to.rotorRpm/from.rotorRpm)**2,
       gr=power*(to.genRpm/from.genRpm)**2;
-    return {...params,Jtwtg:params.Jtwtg*lr,Jtgen:params.Jtgen*gr,Dsh:params.Dsh*lr,Ksh:params.Ksh*lr};
+    const out={...params};
+    for(const k of ['Jtwtg','Jtmid','Jtot','Dsh','Ksh','Dtot'])if(Object.hasOwn(out,k))out[k]*=lr;
+    for(const k of ['Jtgen','Ksh2','Dsh2'])if(Object.hasOwn(out,k))out[k]*=gr;
+    return out;
   }
   function exportPart(m,slot) {
     checkModel(m);
@@ -199,6 +255,98 @@ const WindTwinFormat = (basis => {
         [...part.provenance.assumptions.slice(0,23),'当前参数包含用户调整，验证结果适用于相应参数版本。']);
     }
     return replacePart(m,part);
+  }
+
+  const presets={
+    L0:{shaft:'one-mass',gear:'fixed-ratio',gen:type=>type==='DF'?'dfig':'pmsg',conv:'torque-lag'},
+    L1:{shaft:'two-mass',gear:'fixed-ratio',gen:type=>type==='DF'?'dfig':'pmsg',conv:'torque-lag'},
+    L2:{shaft:'three-mass',gear:type=>type==='DD'?'fixed-ratio':type==='MS'?'planetary':'inertia',
+      gen:type=>type==='DF'?'dfig-dq':'pmsg-dq',conv:'dc-link'},
+  };
+  const levelLabels={L0:'L0 代数/查表',L1:'L1 低阶集中参数',L2:'L2 多域动态耦合'};
+  function convKernelParams(m,slot,kernel){
+    const c=m.components[slot],k=c.kernel,p=c.params,type=m.type;
+    if(slot==='shaft'){
+      const Winit=p.Winit??.7;
+      let Jtwtg,Jtgen,Jtmid=p.Jtmid,Ksh=p.Ksh,Dsh=p.Dsh,Ksh2=p.Ksh2,Dsh2=p.Dsh2;
+      if(k==='one-mass'){Jtwtg=.88*p.Jtot;Jtgen=.12*p.Jtot;}
+      else {Jtwtg=p.Jtwtg;Jtgen=p.Jtgen;}
+      if(Jtmid===undefined)Jtmid=Jtgen*.6;
+      if(Ksh===undefined){const j=1/Jtwtg+1/Jtgen,f=2*Math.PI*1.6;Ksh=f*f/j;Dsh=2*.2*f/j;}
+      if(Dsh===undefined)Dsh=2;
+      if(Ksh2===undefined){Ksh2=Ksh*4;Dsh2=Dsh;}
+      if(Dsh2===undefined)Dsh2=Dsh;
+      if(kernel==='one-mass')return {Jtot:Jtwtg+Jtgen,Dtot:p.Dtot??.02,Winit};
+      if(kernel==='two-mass')return {Jtwtg,Jtgen,Dsh,Ksh,Winit};
+      return {Jtwtg,Jtmid,Jtgen,Ksh,Dsh,Ksh2,Dsh2,Winit};
+    }
+    if(slot==='gear'){
+      const base={rotorRpm:p.rotorRpm,genRpm:p.genRpm,etaB:p.etaB};
+      if(kernel==='fixed-ratio')return base;
+      if(kernel==='inertia')return {...base,Jtgear:p.Jtgear??.15};
+      const sp=m.components.shaft.params,total=base.genRpm/base.rotorRpm;
+      const stageRatio=p.stageRatio??(total>=16?Math.round(Math.sqrt(total)):Math.max(2,Math.round(total/6)));
+      return {...base,stageRatio,Kmesh:p.Kmesh??(sp.Ksh?sp.Ksh*2:300),Dmesh:p.Dmesh??(sp.Dsh??2)};
+    }
+    if(slot==='gen'){
+      const genRadPerRpm=p.genRadPerRpm??rad;
+      if(kernel==='dfig')return {etaG:p.etaG??.965,genRadPerRpm,syncRpm:p.syncRpm??1000};
+      if(kernel==='pmsg')return {etaG:p.etaG??.97,genRadPerRpm};
+      if(kernel==='dfig-dq')return {genRadPerRpm,syncRpm:p.syncRpm??1500,poles:p.poles??3,
+        vRated:p.vRated??690,Rs:p.Rs??.005,Rr:p.Rr??.004,Ls:p.Ls??.0315,Lr:p.Lr??.0315,Lm:p.Lm??.03};
+      const dd=type==='DD';
+      return {genRadPerRpm,poles:p.poles??(dd?48:8),vRated:p.vRated??1140,
+        Rs:p.Rs??(dd?.02:.015),Ld:p.Ld??(dd?.0018:.00035),Lq:p.Lq??(dd?.0018:.00035),psi:p.psi??(dd?12:2)};
+    }
+    if(slot==='conv'){
+      const base={tauT:p.tauT,torqueRate:p.torqueRate,torqueMax:p.torqueMax,etaC:p.etaC,limit:p.limit};
+      if(kernel==='torque-lag')return base;
+      const rated=m.components.ctrl.params.rated,vRated=m.components.gen.params.vRated??690;
+      const Ibase=rated*1e6/(1.5*vRated*Math.sqrt(2/3));
+      return {...base,Cdc:p.Cdc??+(.002*rated).toPrecision(3),Vdc0:p.Vdc0??1800,VdcMax:p.VdcMax??2340,
+        Vchopper:p.Vchopper??1980,Rchopper:p.Rchopper??10,Imax:p.Imax??Math.round(1.5*Ibase),modIndex:p.modIndex??1};
+    }
+    throw Error('未知槽位');
+  }
+  function setKernel(m,slot,kernel){
+    checkModel(m);
+    assert(['shaft','gear','gen','conv'].includes(slot),'该槽位不支持内核切换');
+    assert(Object.hasOwn(tags,slot)&&tags[slot].includes(kernel),'不支持的模型内核');
+    if(m.components[slot].kernel===kernel)return checkModel(clone(m));
+    const isDf=m.type==='DF';
+    if(slot==='gear'&&m.type==='DD'&&kernel!=='fixed-ratio')throw Error('直驱机型没有齿轮箱，只能使用 fixed-ratio');
+    if(slot==='gen'&&(isDf!==String(kernel).startsWith('dfig')))throw Error('发电机内核与整机拓扑不符');
+    if(slot==='gear'&&kernel==='planetary'&&m.components.shaft.kernel!=='three-mass')
+      throw Error('行星级齿轮箱需要三质量轴系内核');
+    if(slot==='conv'&&m.components.gen.kernel.endsWith('-dq')&&kernel!=='dc-link')
+      throw Error('DQ 发电机内核需要直流母线（dc-link）变流器内核');
+    const c=clone(m);
+    c.components[slot]={...c.components[slot],kernel,params:convKernelParams(c,slot,kernel)};
+    return checkModel(c);
+  }
+  function applyLevel(m,level){
+    checkModel(m);
+    assert(Object.hasOwn(presets,level),'未知复杂度层级 '+level);
+    const c=clone(m),type=c.type;
+    const order=[['shaft',presets[level].shaft],['gear',presets[level].gear],['gen',presets[level].gen],['conv',presets[level].conv]];
+    for(const [slot,spec] of order){
+      const kernel=typeof spec==='function'?spec(type):spec;
+      if(c.components[slot].kernel===kernel)continue;
+      if(slot==='gen'&&(type==='DF')!==kernel.startsWith('dfig'))throw Error('发电机内核与整机拓扑不符');
+      c.components[slot]={...c.components[slot],kernel,params:convKernelParams(c,slot,kernel)};
+    }
+    try{return checkModel(c);}catch(e){
+      if(/轴系参数过快/.test(e.message))throw Error(e.message+'；请调整惯量/刚度参数后再切换到该复杂度');
+      throw e;
+    }
+  }
+  function levelOf(m){
+    const c=m.components,isDf=m.type==='DF';
+    if(c.shaft.kernel==='one-mass'&&c.gear.kernel==='fixed-ratio'&&['dfig','pmsg'].includes(c.gen.kernel)&&c.conv.kernel==='torque-lag')return 'L0';
+    if(c.shaft.kernel==='three-mass'&&(m.type==='DD'?c.gear.kernel==='fixed-ratio':c.gear.kernel!=='fixed-ratio')&&
+      c.conv.kernel==='dc-link'&&c.gen.kernel.endsWith('-dq'))return 'L2';
+    if(c.shaft.kernel==='two-mass'&&c.gear.kernel==='fixed-ratio'&&['dfig','pmsg'].includes(c.gen.kernel)&&c.conv.kernel==='torque-lag')return 'L1';
+    return 'custom';
   }
 
   const unitBlock=(kernel,params,data)=>({kernel,params,...(data?{data}:{})});
@@ -317,8 +465,8 @@ const WindTwinFormat = (basis => {
     return {$schema:'https://json-schema.org/draft/2020-12/schema',title:'WindTwin model exchange v2',
       description:'Use the WindTwin validator for cross-field, matrix shape, topology and integration checks.',oneOf:[plant,...parts]};
   }
-  return {format,componentFormat,dt,types,slots,ports,modelKey:m=>m.model??m.type,modesFor,windRange,baseModes,
+  return {format,componentFormat,dt,types,slots,ports,kernelInfo,levelLabels,modelKey:m=>m.model??m.type,modesFor,windRange,baseModes,
     assert,versionOf,fieldsFor,flatten,component,checkPart,exportPart,replacePart,editParams,checkModel,normalize,defaults,
-    controlDefaults,normalizeControl,withControl,inputFrame,parseCsv,jsonSchema};
+    controlDefaults,normalizeControl,withControl,inputFrame,parseCsv,jsonSchema,applyLevel,setKernel,levelOf};
 })(typeof module!=='undefined'?require('./ccwe87df-data.cjs'):CCWE87DF_DATA);
 if(typeof module!=='undefined')module.exports=WindTwinFormat;

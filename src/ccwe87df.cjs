@@ -55,7 +55,67 @@ const CCWE87DF = ((data,F) => {
       this.rotorRad = rotorRpm * radPerRpm;
       this.genRad = genRpm*this.p.genRadPerRpm;
       this.windFactor = .5 * rho * Math.PI * R * R;
-      this.x = [Winit, Winit, 0, 0, 0, 0, 0, 0];
+      this.shaftK=this.config.components.shaft.kernel;
+      this.gearK=this.config.components.gear.kernel;
+      this.genK=this.config.components.gen.kernel;
+      this.convK=this.config.components.conv.kernel;
+      this.threeMass=this.shaftK==='three-mass';
+      this.oneMass=this.shaftK==='one-mass';
+      this.dcLink=this.convK==='dc-link';
+      this.dq=this.genK.endsWith('-dq');
+      this.pmsgDq=this.genK==='pmsg-dq';
+      this.dfigDq=this.genK==='dfig-dq';
+      // L2 kernels keep the 10 ms outer step but always run with at least 8 internal substeps.
+      this.sub = (this.threeMass||this.dcLink||this.dq) ? Math.max(substeps,8) : substeps;
+      if(this.dq){
+        const gp=this.config.components.gen.params;
+        this.vPhasePeak=gp.vRated*Math.sqrt(2/3);
+        this.Ibase=this.baseWatts/(1.5*this.vPhasePeak);
+        this.Zbase=this.vPhasePeak/this.Ibase;
+        this.poles=gp.poles;
+        this.weBase=this.genRad*this.poles;
+        this.fluxBase=this.vPhasePeak/this.weBase;
+        this.Lbase=this.Zbase/this.weBase;
+        this.RsPu=gp.Rs/this.Zbase;
+        if(this.dfigDq){
+          this.RrPu=gp.Rr/this.Zbase;
+          this.LsPu=gp.Ls/this.Lbase;this.LrPu=gp.Lr/this.Lbase;this.LmPu=gp.Lm/this.Lbase;
+          this.det=this.LsPu*this.LrPu-this.LmPu*this.LmPu;
+          this.LrEq=this.LrPu-this.LmPu*this.LmPu/this.LsPu;
+          this.ksync=gp.syncRpm/genRpm;
+          const wc=40;
+          this.kpR=this.LrEq*wc/this.weBase;this.kiR=this.kpR*wc/6;
+        }else{
+          this.LdPu=gp.Ld/this.Lbase;this.LqPu=gp.Lq/this.Lbase;this.psiPu=gp.psi/this.fluxBase;
+          const wc=100;
+          this.kpD=this.LdPu*wc/this.weBase;this.kiD=this.kpD*wc/6;
+          this.kpQ=this.LqPu*wc/this.weBase;this.kiQ=this.kpQ*wc/6;
+        }
+      }
+      if(this.dcLink){
+        if(!this.dq){
+          const vr=this.config.components.gen.params.vRated??690;
+          this.vPhasePeak=vr*Math.sqrt(2/3);this.Ibase=this.baseWatts/(1.5*this.vPhasePeak);
+        }
+        this.vdcDroop=this.p.Cdc*this.p.Vdc0/(this.baseWatts*.2);
+        this.pMaxPu=Math.min(this.p.limit?this.p.limit/rated:Infinity,this.p.Imax/this.Ibase);
+      }
+      let n=8;
+      if(this.threeMass){this.iWm=n++;this.iTw2=n++;}
+      if(this.dcLink)this.iVdc=n++;
+      if(this.dq){
+        if(this.dfigDq){this.iSd=n++;this.iSq=n++;this.iRd=n++;this.iRq=n++;this.iIntD=n++;this.iIntQ=n++;}
+        else{this.iD=n++;this.iQ=n++;this.iIntD=n++;this.iIntQ=n++;}
+      }
+      this.nStates=n;
+      const init=[Winit, Winit, 0, 0, 0, 0, 0, 0];
+      if(this.threeMass)init.push(Winit,0);
+      if(this.dcLink)init.push(this.p.Vdc0);
+      if(this.dq){
+        if(this.dfigDq)init.push(0,0,0,0,0,0);
+        else init.push(0,0,0,0);
+      }
+      this.x=init;
       this.k = 0;
       this.z = 0;
       this.seed = config.wind.seed;
@@ -66,6 +126,92 @@ const CCWE87DF = ((data,F) => {
       if(this.config.numerics.initialization==='equilibrium'&&this.controller.kernel==='speed-pi'){
         this.initializeEquilibrium(this.input.wind);
       }
+    }
+
+    initElectrical(torque,wg){
+      const TrefPu=torque*this.genRad/this.baseWatts;
+      if(this.dfigDq){
+        const psiD=Math.max(1/this.ksync,.2);
+        const iqr=TrefPu*this.LsPu/(psiD*this.LmPu);
+        const iqs=-(this.LmPu/this.LsPu)*iqr;
+        const ids=(psiD-this.LmPu*0)/this.LsPu;
+        this.x[this.iSd]=ids;this.x[this.iSq]=iqs;this.x[this.iRd]=0;this.x[this.iRq]=iqr;
+        this.x[this.iIntD]=0;this.x[this.iIntQ]=0;
+      }else{
+        const iq=-TrefPu/this.psiPu;
+        this.x[this.iD]=0;this.x[this.iQ]=iq;
+        this.x[this.iIntD]=0;this.x[this.iIntQ]=0;
+      }
+    }
+
+    dqDerivative(x,wr,wg,torque){
+      const p=this.p;
+      if(this.pmsgDq){
+        const id=x[this.iD],iq=x[this.iQ],intD=x[this.iIntD],intQ=x[this.iIntQ];
+        const TrefPu=torque*this.genRad/this.baseWatts;
+        const iqRef=-TrefPu/this.psiPu;
+        const w=wg;
+        const eD=-id,eQ=iqRef-iq;
+        const vMax=p.modIndex*x[this.iVdc]/(2*this.vPhasePeak);
+        let vd=this.RsPu*id-w*this.LqPu*iq+this.kpD*eD+intD;
+        let vq=this.RsPu*iq+w*(this.LdPu*id+this.psiPu)+this.kpQ*eQ+intQ;
+        const mag=Math.hypot(vd,vq);if(mag>vMax&&mag>0){const sc=vMax/mag;vd*=sc;vq*=sc;}
+        const did=(this.weBase/this.LdPu)*(vd-this.RsPu*id+w*this.LqPu*iq);
+        const diq=(this.weBase/this.LqPu)*(vq-this.RsPu*iq-w*(this.LdPu*id+this.psiPu));
+        const tMotor=this.psiPu*iq+(this.LdPu-this.LqPu)*id*iq;
+        const copper=this.RsPu*(id*id+iq*iq);
+        return {torquePu:-tMotor,copperPu:copper,pOutPu:-(vd*id+vq*iq),id,iq,
+          derivs:[[this.iD,did],[this.iQ,diq],[this.iIntD,this.kiD*eD],[this.iIntQ,this.kiQ*eQ]]};
+      }
+      const ids=x[this.iSd],iqs=x[this.iSq],idr=x[this.iRd],iqr=x[this.iRq],
+        intD=x[this.iIntD],intQ=x[this.iIntQ];
+      const psiSd=this.LsPu*ids+this.LmPu*idr,psiSq=this.LsPu*iqs+this.LmPu*iqr;
+      const psiRd=this.LrPu*idr+this.LmPu*ids,psiRq=this.LrPu*iqr+this.LmPu*iqs;
+      const TrefPu=torque*this.genRad/this.baseWatts;
+      const psiD=Math.max(psiSd,.2);
+      const iqrRef=TrefPu*this.LsPu/(psiD*this.LmPu);
+      const eD=-idr,eQ=iqrRef-iqr;
+      const slip=this.ksync-wg;
+      const vMax=p.modIndex*x[this.iVdc]/(2*this.vPhasePeak);
+      let vrd=this.RrPu*idr-slip*psiRq+this.kpR*eD+intD;
+      let vrq=this.RrPu*iqr+slip*psiRd+this.kpR*eQ+intQ;
+      const mag=Math.hypot(vrd,vrq);if(mag>vMax&&mag>0){const sc=vMax/mag;vrd*=sc;vrq*=sc;}
+      const vds=0,vqs=1;
+      const rhsSd=this.weBase*(vds-this.RsPu*ids+this.ksync*psiSq);
+      const rhsRd=this.weBase*(vrd-this.RrPu*idr+slip*psiRq);
+      const rhsSq=this.weBase*(vqs-this.RsPu*iqs-this.ksync*psiSd);
+      const rhsRq=this.weBase*(vrq-this.RrPu*iqr-slip*psiRd);
+      const dids=(rhsSd*this.LrPu-this.LmPu*rhsRd)/this.det;
+      const didr=(this.LsPu*rhsRd-this.LmPu*rhsSd)/this.det;
+      const diqs=(rhsSq*this.LrPu-this.LmPu*rhsRq)/this.det;
+      const diqr=(this.LsPu*rhsRq-this.LmPu*rhsSq)/this.det;
+      const teMotor=psiSd*iqs-psiSq*ids;
+      const copper=this.RsPu*(ids*ids+iqs*iqs)+this.RrPu*(idr*idr+iqr*iqr);
+      return {torquePu:-teMotor,copperPu:copper,pStatorPu:-(vds*ids+vqs*iqs),
+        pRotorPu:-(vrd*idr+vrq*iqr),ids,iqs,idr,iqr,
+        derivs:[[this.iSd,dids],[this.iSq,diqs],[this.iRd,didr],[this.iRq,diqr],
+          [this.iIntD,this.kiR*eD],[this.iIntQ,this.kiR*eQ]]};
+    }
+
+    dcDerivative(x,wg,dqState){
+      const p=this.p,vdc=x[this.iVdc];
+      let pIn;
+      if(this.dq){
+        pIn=this.dfigDq?dqState.pRotorPu:dqState.pOutPu;
+      }else{
+        const e=this.electrical(wg,x[6]);
+        pIn=e.branch/this.baseWatts;
+      }
+      const kv=this.vdcDroop;
+      let pGrid=pIn+kv*(vdc-p.Vdc0);
+      let pMax=this.pMaxPu;
+      // Converter voltage capability: grid current can only be pushed while Vdc exceeds grid peak requirement.
+      const vNeed=2*this.vPhasePeak/p.modIndex;
+      if(vdc<vNeed)pMax*=Math.max(0,vdc/vNeed);
+      pGrid=clamp(pGrid,-pMax,pMax);
+      const pChop=vdc>p.Vchopper?vdc*vdc/(p.Rchopper*this.baseWatts):0;
+      const dv=this.baseWatts*(pIn-pGrid-pChop)/(p.Cdc*vdc);
+      return {dv,pIn,pGrid,pChop};
     }
 
     getInput(time) {
@@ -110,7 +256,7 @@ const CCWE87DF = ((data,F) => {
     }
 
     restoreState(state) {
-      if (!state || !Array.isArray(state.x) || state.x.length !== 8 ||
+      if (!state || !Array.isArray(state.x) || state.x.length !== this.nStates ||
           !state.x.every(Number.isFinite) || !Number.isInteger(state.k) || state.k < 0 ||
           !Number.isFinite(state.z) || !Number.isInteger(state.seed) ||
           !state.control || typeof state.control !== 'object') {
@@ -165,7 +311,8 @@ const CCWE87DF = ((data,F) => {
 
     electrical(wg,torque) {
       const p=this.p, grpm=wg*p.genRpm, slip=this.isDf?1-grpm/p.syncRpm:null;
-      const mechanical=torque*wg*this.genRad,electric=mechanical*p.etaG;
+      const etaG=p.etaG??1;
+      const mechanical=torque*wg*this.genRad,electric=mechanical*etaG;
       const stator=this.isDf?electric/(1-slip):0,branch=electric-stator;
       const gridBranch=branch>=0?branch*p.etaC:branch/p.etaC;
       return {mechanical,electric,stator,branch,gridBranch,total:stator+gridBranch,slip};
@@ -206,8 +353,13 @@ const CCWE87DF = ((data,F) => {
         speed=(l+h)/2;
       }
       const torque=this.torqueTarget(speed,speed);
-      const twist=torque*this.genRad/(this.baseWatts*p.etaB*p.Ksh);
-      this.x=[speed,speed,twist,beta,beta,beta,torque,0];
+      const twist=this.oneMass?0:torque*this.genRad/(this.baseWatts*p.etaB*(p.Ksh??1));
+      const init=[speed,speed,twist,beta,beta,beta,torque,0];
+      if(this.threeMass)init.push(speed,0);
+      if(this.dcLink)init.push(p.Vdc0);
+      if(this.dq)init.push(...Array(this.dfigDq?6:4).fill(0));
+      this.x=init;
+      if(this.dq)this.initElectrical(torque,speed);
       this.control.iPitch=beta;this.control.pitch=beta;this.control.torque=torque;
       if(!this.input.pitch)this.input={wind,pitch:[beta,beta,beta],torque};
     }
@@ -220,21 +372,68 @@ const CCWE87DF = ((data,F) => {
       const cp = lookupCp(tsr, beta,this.table);
       const aeroWatts = this.windFactor * wind ** 3 * cp;
       const electricWatts = torque * wg * this.genRad;
-      const shaftPu = this.p.Ksh * twist + this.p.Dsh * (wr - wg);
+      let shaftPu;
+      if(this.oneMass)shaftPu=0;
+      else if(this.threeMass){const wm=x[this.iWm];shaftPu=this.p.Ksh*twist+this.p.Dsh*(wr-wm);}
+      else shaftPu = this.p.Ksh * twist + this.p.Dsh * (wr - wg);
       return {tsr, beta, cp, aeroWatts, electricWatts, shaftPu};
     }
 
     derivative(x, u) {
-      const p = this.p, [wr, wg, , b1, b2, b3, torque] = x;
+      const p = this.p, [wr, wg, twist, b1, b2, b3, torque] = x;
       const a = this.physics(x, u.wind);
       // The lower bound keeps the simplified model out of singular stopped-rotor dynamics.
       const rotorTorque = a.aeroWatts / this.baseWatts / Math.max(wr, .05);
-      const generatorTorque = torque * this.genRad / this.baseWatts / p.etaB;
-      return [
-        (rotorTorque - a.shaftPu) / p.Jtwtg, (a.shaftPu - generatorTorque) / p.Jtgen,
+      let generatorTorque, dqState = null;
+      if (this.dq) {
+        dqState = this.dqDerivative(x, wr, wg, torque);
+        generatorTorque = dqState.torquePu;
+      } else {
+        generatorTorque = torque * this.genRad / this.baseWatts / p.etaB;
+      }
+      if (this.oneMass) {
+        const J = p.Jtot + (this.gearK === 'inertia' ? p.Jtgear : 0);
+        const wDot = (rotorTorque - generatorTorque - p.Dtot * wr) / J;
+        const d = [wDot, wDot, 0, (u.pitch[0] - b1) / p.tauB, (u.pitch[1] - b2) / p.tauB,
+          (u.pitch[2] - b3) / p.tauB, (u.torque - torque) / p.tauT, wr * this.rotorRad];
+        if (this.nStates === 8) return d;
+        d.length = this.nStates;
+        for (let i = 8; i < this.nStates; i++) d[i] = 0;
+        if (this.dcLink) d[this.iVdc] = this.dcDerivative(x, wg, dqState).dv;
+        if (this.dq) for (const [i, v] of dqState.derivs) d[i] = v;
+        return d;
+      }
+      if (this.threeMass) {
+        const wm = x[this.iWm], tw2 = x[this.iTw2];
+        const t1 = p.Ksh * twist + p.Dsh * (wr - wm);
+        const t2 = this.gearK === 'planetary'
+          ? p.stageRatio * (p.Kmesh * tw2 + p.Dmesh * (wm - wg))
+          : p.Ksh2 * tw2 + p.Dsh2 * (wm - wg);
+        const Jgen = p.Jtgen + (this.gearK === 'inertia' ? p.Jtgear : 0);
+        const d = [(rotorTorque - t1) / p.Jtwtg, (t2 - generatorTorque) / Jgen, wr - wm,
+          (u.pitch[0] - b1) / p.tauB, (u.pitch[1] - b2) / p.tauB,
+          (u.pitch[2] - b3) / p.tauB, (u.torque - torque) / p.tauT, wr * this.rotorRad];
+        d.length = this.nStates;
+        for (let i = 8; i < this.nStates; i++) d[i] = 0;
+        d[this.iWm] = (t1 - t2) / p.Jtmid;
+        d[this.iTw2] = wm - wg;
+        if (this.dcLink) d[this.iVdc] = this.dcDerivative(x, wg, dqState).dv;
+        if (this.dq) for (const [i, v] of dqState.derivs) d[i] = v;
+        return d;
+      }
+      const shaftPu = p.Ksh * twist + p.Dsh * (wr - wg);
+      const Jgen = p.Jtgen + (this.gearK === 'inertia' ? p.Jtgear : 0);
+      const d = [
+        (rotorTorque - shaftPu) / p.Jtwtg, (shaftPu - generatorTorque) / Jgen,
         wr - wg, (u.pitch[0] - b1) / p.tauB, (u.pitch[1] - b2) / p.tauB,
         (u.pitch[2] - b3) / p.tauB, (u.torque - torque) / p.tauT, wr * this.rotorRad,
       ];
+      if (this.nStates === 8) return d;
+      d.length = this.nStates;
+      for (let i = 8; i < this.nStates; i++) d[i] = 0;
+      if (this.dcLink) d[this.iVdc] = this.dcDerivative(x, wg, dqState).dv;
+      if (this.dq) for (const [i, v] of dqState.derivs) d[i] = v;
+      return d;
     }
 
     step() {
@@ -250,6 +449,15 @@ const CCWE87DF = ((data,F) => {
       if (!x.every(Number.isFinite) || Math.min(x[0], x[1]) <= .05) {
         throw Error('模型状态超出并网发电区间，请核查时序、风速和指令');
       }
+      if(this.dq){
+        const lim=1.6;
+        if(this.dfigDq){x[this.iIntD]=clamp(x[this.iIntD],-lim,lim);x[this.iIntQ]=clamp(x[this.iIntQ],-lim,lim);}
+        else{x[this.iIntD]=clamp(x[this.iIntD],-lim,lim);x[this.iIntQ]=clamp(x[this.iIntQ],-lim,lim);}
+      }
+      if(this.dcLink){
+        const lo=x[this.iVdc]<.25*this.p.Vdc0,hi=x[this.iVdc]>1.6*this.p.VdcMax;
+        if(lo||hi)x[this.iVdc]=lo?.25*this.p.Vdc0:1.6*this.p.VdcMax;
+      }
       x[7] %= 2 * Math.PI;
       this.x = x;
       this.k++;
@@ -261,36 +469,87 @@ const CCWE87DF = ((data,F) => {
     }
 
     read() {
-      const p = this.p, [wr, wg, twist, b1, b2, b3, torque, az] = this.x;
+      const p=this.p, [wr, wg, twist, b1, b2, b3, torque, az] = this.x;
       const u = this.input.pitch ? this.input : {...this.input,pitch:[0,0,0],torque:0};
       const v = u.wind, a = this.physics(this.x, v);
       const rpm = wr * p.rotorRpm, grpm = wg * p.genRpm;
-      const e=this.electrical(wg,torque);
+      let e,dqObs=null,dcObs=null;
+      if(this.dq){
+        const o=this.dqDerivative(this.x,wr,wg,torque);
+        dqObs=o;
+        const mech=o.torquePu*wg*this.baseWatts;
+        let stator=0,branch;
+        if(this.dfigDq){stator=o.pStatorPu*this.baseWatts;branch=o.pRotorPu*this.baseWatts;}
+        else branch=o.pOutPu*this.baseWatts;
+        let gridBranch=branch*(branch>=0?p.etaC:1/p.etaC);
+        if(this.dcLink){dcObs=this.dcDerivative(this.x,wg,o);gridBranch=dcObs.pGrid*this.baseWatts;}
+        e={mechanical:mech,electric:(o.torquePu*wg-o.copperPu)*this.baseWatts,stator,branch,gridBranch,
+          total:stator+gridBranch,slip:this.dfigDq?(this.ksync-wg)/this.ksync:null};
+      }else{
+        e=this.electrical(wg,torque);
+        if(this.dcLink){
+          dcObs=this.dcDerivative(this.x,wg,null);
+          const gb=dcObs.pGrid*this.baseWatts;
+          e={...e,gridBranch:gb,total:e.stator+gb};
+        }
+      }
       const load=p.limit?100*Math.max(Math.abs(e.branch),Math.abs(e.gridBranch))/(p.limit*1e6):null;
       const gearLoss=e.mechanical*(1/p.etaB-1)/1000, genLoss=(e.mechanical-e.electric)/1000,
         convLoss=(e.branch-e.gridBranch)/1000;
       const rate = (u.pitch[0] + u.pitch[1] + u.pitch[2] - 3 * a.beta) / (3 * p.tauB);
-      const damping = this.baseWatts * p.Dsh * (wr - wg) ** 2 / 1e6;
-      const kinetic = .5 * this.baseWatts * (p.Jtwtg * wr ** 2 + p.Jtgen * wg ** 2) / 1e6;
-      const elastic = .5 * this.baseWatts * p.Ksh * twist ** 2 / 1e6;
+      let damping, kinetic, elastic, tl, tl2=null;
+      if(this.oneMass){
+        const J=p.Jtot+(this.gearK==='inertia'?p.Jtgear:0);
+        damping=this.baseWatts*p.Dtot*wr**2/1e6;
+        kinetic=.5*this.baseWatts*J*wr**2/1e6;
+        elastic=0; tl=0;
+      }else if(this.threeMass){
+        const wm=this.x[this.iWm], tw2=this.x[this.iTw2];
+        const K2=this.gearK==='planetary'?p.stageRatio*p.Kmesh:p.Ksh2;
+        const D2=this.gearK==='planetary'?p.stageRatio*p.Dmesh:p.Dsh2;
+        const t1=p.Ksh*twist+p.Dsh*(wr-wm), t2=K2*tw2+D2*(wm-wg);
+        const Jgen=p.Jtgen+(this.gearK==='inertia'?p.Jtgear:0);
+        damping=this.baseWatts*(p.Dsh*(wr-wm)**2+D2*(wm-wg)**2)/1e6;
+        kinetic=.5*this.baseWatts*(p.Jtwtg*wr**2+p.Jtmid*wm**2+Jgen*wg**2)/1e6;
+        elastic=.5*this.baseWatts*(p.Ksh*twist**2+K2*tw2**2)/1e6;
+        tl=t1*this.baseWatts/this.rotorRad/1e6;
+        tl2=t2*this.baseWatts/this.genRad/1e6;
+      }else{
+        const Jgen=this.gearK==='inertia'?p.Jtgen+p.Jtgear:p.Jtgen;
+        damping = this.baseWatts * p.Dsh * (wr - wg) ** 2 / 1e6;
+        kinetic = .5 * this.baseWatts * (p.Jtwtg * wr ** 2 + Jgen * wg ** 2) / 1e6;
+        elastic = .5 * this.baseWatts * p.Ksh * twist ** 2 / 1e6;
+        tl=a.shaftPu * this.baseWatts / this.rotorRad / 1e6;
+      }
       const flags = [];
       if (a.tsr < this.table.tsr[0] || a.tsr > this.table.tsr.at(-1) || a.beta < this.table.bladeDeg[0] || a.beta > this.table.bladeDeg.at(-1)) {
         flags.push('Cp 查表达到边界');
       }
       if (grpm > (p.highRpm??p.genRpm) * 1.12) flags.push('超出示例发电转速范围');
       if (load!==null&&load>100.01)flags.push('变流支路瞬时超限');
-      return {
+      if(this.dcLink&&this.x[this.iVdc]>p.VdcMax)flags.push('直流母线过压');
+      const te=this.dq?dqObs.torquePu*this.baseWatts/this.genRad/1000:torque/1000;
+      const out={
         t:this.k * dt, v, az, rpm, grpm, w:wr * this.rotorRad, tsr:a.tsr, cp:a.cp,
         beta:a.beta, beta1:b1, beta2:b2, beta3:b3,
         bref:(u.pitch[0] + u.pitch[1] + u.pitch[2]) / 3,
         bref1:u.pitch[0], bref2:u.pitch[1], bref3:u.pitch[2], rate,
-        ta:a.aeroWatts / (wr * this.rotorRad) / 1e6, tl:a.shaftPu * this.baseWatts / this.rotorRad / 1e6,
-        te:torque / 1000, tref:u.torque / 1000, pa:a.aeroWatts / 1e6, pm:e.mechanical/1e6, p:e.total/1e6,
+        ta:a.aeroWatts / (wr * this.rotorRad) / 1e6, tl,
+        te, tref:u.torque / 1000, pa:a.aeroWatts / 1e6, pm:e.mechanical/1e6, p:e.total/1e6,
         ps:e.stator/1e6, pr:e.branch/1e6, pc:e.gridBranch/1e6, slip:e.slip,
         gearLoss:p.etaB===1?null:gearLoss,genLoss:p.etaG===1?null:genLoss,convLoss:p.etaC===1?null:convLoss,
         ekin:kinetic, eshaft:elastic, shaftDamping:damping * 1000,
         de:(a.aeroWatts-e.mechanical/p.etaB)/1e6-damping, load, seq:u.seq ?? null, flags,
       };
+      if(this.threeMass){out.twist2=this.x[this.iTw2];out.tl2=tl2;out.midPu=this.x[this.iWm];out.midRpm=this.x[this.iWm]*p.rotorRpm;}
+      if(this.dcLink){out.vdc=this.x[this.iVdc];out.dcIn=dcObs?dcObs.pIn*this.baseWatts/1e6:null;
+        out.dcPower=dcObs?dcObs.pGrid*this.baseWatts/1e6:null;
+        out.chopper=dcObs&&this.x[this.iVdc]>p.Vchopper?1:0;}
+      if(this.dq){
+        if(this.pmsgDq){out.id=dqObs.id*this.Ibase;out.iq=dqObs.iq*this.Ibase;out.ids=null;out.iqs=null;out.idr=null;out.iqr=null;}
+        else{out.ids=dqObs.ids*this.Ibase;out.iqs=dqObs.iqs*this.Ibase;out.idr=dqObs.idr*this.Ibase;out.iqr=dqObs.iqr*this.Ibase;out.id=null;out.iq=null;}
+      }
+      return out;
     }
   }
   return {key, dt, data, Model, lookupCp, inputFrame:F.inputFrame};

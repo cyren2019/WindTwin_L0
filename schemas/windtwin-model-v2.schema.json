@@ -267,6 +267,86 @@
                   "additionalProperties": false,
                   "properties": {
                     "kernel": {
+                      "const": "one-mass"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "Jtot": {
+                          "type": "number",
+                          "minimum": 0.00001,
+                          "maximum": 400,
+                          "description": "等值惯量系数 [s]"
+                        },
+                        "Dtot": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 2000,
+                          "description": "等值阻尼系数 [pu]"
+                        },
+                        "Winit": {
+                          "type": "number",
+                          "minimum": 0.06,
+                          "maximum": 2,
+                          "description": "初始转速 [pu]"
+                        }
+                      },
+                      "required": [
+                        "Jtot",
+                        "Dtot",
+                        "Winit"
+                      ]
+                    },
+                    "provenance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "source-derived",
+                            "engineering-template",
+                            "user-supplied"
+                          ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "assumptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 0,
+                          "maxItems": 24
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sources",
+                        "assumptions"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kernel",
+                    "params"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kernel": {
                       "const": "two-mass"
                     },
                     "params": {
@@ -355,6 +435,121 @@
                     "kernel",
                     "params"
                   ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kernel": {
+                      "const": "three-mass"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "Jtwtg": {
+                          "type": "number",
+                          "minimum": 0.00001,
+                          "maximum": 200,
+                          "description": "风轮惯量系数 [s]"
+                        },
+                        "Jtmid": {
+                          "type": "number",
+                          "minimum": 0.00001,
+                          "maximum": 200,
+                          "description": "中间轴/齿轮箱惯量系数 [s]"
+                        },
+                        "Jtgen": {
+                          "type": "number",
+                          "minimum": 0.00001,
+                          "maximum": 200,
+                          "description": "发电机惯量系数 [s]"
+                        },
+                        "Ksh": {
+                          "type": "number",
+                          "minimum": 0.01,
+                          "maximum": 100000,
+                          "description": "低速轴刚度系数 [pu/s]"
+                        },
+                        "Dsh": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 2000,
+                          "description": "低速轴阻尼系数 [pu]"
+                        },
+                        "Ksh2": {
+                          "type": "number",
+                          "minimum": 0.01,
+                          "maximum": 100000,
+                          "description": "高速轴刚度系数 [pu/s]"
+                        },
+                        "Dsh2": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 2000,
+                          "description": "高速轴阻尼系数 [pu]"
+                        },
+                        "Winit": {
+                          "type": "number",
+                          "minimum": 0.06,
+                          "maximum": 2,
+                          "description": "初始转速 [pu]"
+                        }
+                      },
+                      "required": [
+                        "Jtwtg",
+                        "Jtmid",
+                        "Jtgen",
+                        "Ksh",
+                        "Dsh",
+                        "Ksh2",
+                        "Dsh2",
+                        "Winit"
+                      ]
+                    },
+                    "provenance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "source-derived",
+                            "engineering-template",
+                            "user-supplied"
+                          ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "assumptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 0,
+                          "maxItems": 24
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sources",
+                        "assumptions"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kernel",
+                    "params"
+                  ]
                 }
               ]
             },
@@ -394,6 +589,194 @@
                         "rotorRpm",
                         "genRpm",
                         "etaB"
+                      ]
+                    },
+                    "provenance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "source-derived",
+                            "engineering-template",
+                            "user-supplied"
+                          ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "assumptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 0,
+                          "maxItems": 24
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sources",
+                        "assumptions"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kernel",
+                    "params"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kernel": {
+                      "const": "inertia"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "rotorRpm": {
+                          "type": "number",
+                          "minimum": 0.1,
+                          "maximum": 200,
+                          "description": "风轮转速基准 [rpm]"
+                        },
+                        "genRpm": {
+                          "type": "number",
+                          "minimum": 0.1,
+                          "maximum": 10000,
+                          "description": "发电机转速基准 [rpm]"
+                        },
+                        "etaB": {
+                          "type": "number",
+                          "minimum": 0.5,
+                          "maximum": 1,
+                          "description": "传动效率 []"
+                        },
+                        "Jtgear": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 200,
+                          "description": "齿轮箱折算惯量系数 [s]"
+                        }
+                      },
+                      "required": [
+                        "rotorRpm",
+                        "genRpm",
+                        "etaB",
+                        "Jtgear"
+                      ]
+                    },
+                    "provenance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "source-derived",
+                            "engineering-template",
+                            "user-supplied"
+                          ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "assumptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 0,
+                          "maxItems": 24
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sources",
+                        "assumptions"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kernel",
+                    "params"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kernel": {
+                      "const": "planetary"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "rotorRpm": {
+                          "type": "number",
+                          "minimum": 0.1,
+                          "maximum": 200,
+                          "description": "风轮转速基准 [rpm]"
+                        },
+                        "genRpm": {
+                          "type": "number",
+                          "minimum": 0.1,
+                          "maximum": 10000,
+                          "description": "发电机转速基准 [rpm]"
+                        },
+                        "etaB": {
+                          "type": "number",
+                          "minimum": 0.5,
+                          "maximum": 1,
+                          "description": "传动效率 []"
+                        },
+                        "stageRatio": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 100,
+                          "description": "行星级变比 []"
+                        },
+                        "Kmesh": {
+                          "type": "number",
+                          "minimum": 0.01,
+                          "maximum": 100000,
+                          "description": "行星级啮合刚度系数 [pu/s]"
+                        },
+                        "Dmesh": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 2000,
+                          "description": "行星级啮合阻尼系数 [pu]"
+                        }
+                      },
+                      "required": [
+                        "rotorRpm",
+                        "genRpm",
+                        "etaB",
+                        "stageRatio",
+                        "Kmesh",
+                        "Dmesh"
                       ]
                     },
                     "provenance": {
@@ -596,6 +979,236 @@
                     "kernel",
                     "params"
                   ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kernel": {
+                      "const": "dfig-dq"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "genRadPerRpm": {
+                          "type": "number",
+                          "minimum": 0.1,
+                          "maximum": 0.11,
+                          "description": "机侧转速换算系数 [rad/s/rpm]"
+                        },
+                        "syncRpm": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 10000,
+                          "description": "发电机同步转速 [rpm]"
+                        },
+                        "poles": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 100,
+                          "description": "极对数 []"
+                        },
+                        "vRated": {
+                          "type": "number",
+                          "minimum": 100,
+                          "maximum": 20000,
+                          "description": "额定线电压 [V]"
+                        },
+                        "Rs": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 10,
+                          "description": "定子电阻 [Ω]"
+                        },
+                        "Rr": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 10,
+                          "description": "转子电阻 [Ω]"
+                        },
+                        "Ls": {
+                          "type": "number",
+                          "minimum": 0.00001,
+                          "maximum": 10,
+                          "description": "定子电感 [H]"
+                        },
+                        "Lr": {
+                          "type": "number",
+                          "minimum": 0.00001,
+                          "maximum": 10,
+                          "description": "转子电感 [H]"
+                        },
+                        "Lm": {
+                          "type": "number",
+                          "minimum": 0.00001,
+                          "maximum": 10,
+                          "description": "激磁电感 [H]"
+                        }
+                      },
+                      "required": [
+                        "genRadPerRpm",
+                        "syncRpm",
+                        "poles",
+                        "vRated",
+                        "Rs",
+                        "Rr",
+                        "Ls",
+                        "Lr",
+                        "Lm"
+                      ]
+                    },
+                    "provenance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "source-derived",
+                            "engineering-template",
+                            "user-supplied"
+                          ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "assumptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 0,
+                          "maxItems": 24
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sources",
+                        "assumptions"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kernel",
+                    "params"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kernel": {
+                      "const": "pmsg-dq"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "genRadPerRpm": {
+                          "type": "number",
+                          "minimum": 0.1,
+                          "maximum": 0.11,
+                          "description": "机侧转速换算系数 [rad/s/rpm]"
+                        },
+                        "poles": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 100,
+                          "description": "极对数 []"
+                        },
+                        "vRated": {
+                          "type": "number",
+                          "minimum": 100,
+                          "maximum": 20000,
+                          "description": "额定线电压 [V]"
+                        },
+                        "Rs": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 10,
+                          "description": "定子电阻 [Ω]"
+                        },
+                        "Ld": {
+                          "type": "number",
+                          "minimum": 0.00001,
+                          "maximum": 10,
+                          "description": "d 轴电感 [H]"
+                        },
+                        "Lq": {
+                          "type": "number",
+                          "minimum": 0.00001,
+                          "maximum": 10,
+                          "description": "q 轴电感 [H]"
+                        },
+                        "psi": {
+                          "type": "number",
+                          "minimum": 0.01,
+                          "maximum": 1000,
+                          "description": "永磁磁链 [Wb]"
+                        }
+                      },
+                      "required": [
+                        "genRadPerRpm",
+                        "poles",
+                        "vRated",
+                        "Rs",
+                        "Ld",
+                        "Lq",
+                        "psi"
+                      ]
+                    },
+                    "provenance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "source-derived",
+                            "engineering-template",
+                            "user-supplied"
+                          ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "assumptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 0,
+                          "maxItems": 24
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sources",
+                        "assumptions"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kernel",
+                    "params"
+                  ]
                 }
               ]
             },
@@ -649,6 +1262,149 @@
                         "torqueMax",
                         "etaC",
                         "limit"
+                      ]
+                    },
+                    "provenance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "source-derived",
+                            "engineering-template",
+                            "user-supplied"
+                          ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "assumptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 0,
+                          "maxItems": 24
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sources",
+                        "assumptions"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kernel",
+                    "params"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kernel": {
+                      "const": "dc-link"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "tauT": {
+                          "type": "number",
+                          "minimum": 0.02,
+                          "maximum": 10,
+                          "description": "转矩响应时间 [s]"
+                        },
+                        "torqueRate": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 1000000000,
+                          "description": "内置转矩指令限速 [N·m/s]"
+                        },
+                        "torqueMax": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 1000000000,
+                          "description": "机侧转矩上限 [N·m]"
+                        },
+                        "etaC": {
+                          "type": "number",
+                          "minimum": 0.5,
+                          "maximum": 1,
+                          "description": "变流器效率 []"
+                        },
+                        "limit": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 30,
+                          "description": "支路容量（0 代表未给定） [MW]"
+                        },
+                        "Cdc": {
+                          "type": "number",
+                          "minimum": 0.0001,
+                          "maximum": 10,
+                          "description": "直流母线电容 [F]"
+                        },
+                        "Vdc0": {
+                          "type": "number",
+                          "minimum": 100,
+                          "maximum": 20000,
+                          "description": "初始母线电压 [V]"
+                        },
+                        "VdcMax": {
+                          "type": "number",
+                          "minimum": 110,
+                          "maximum": 22000,
+                          "description": "母线过压阈值 [V]"
+                        },
+                        "Vchopper": {
+                          "type": "number",
+                          "minimum": 110,
+                          "maximum": 22000,
+                          "description": "chopper 投入电压 [V]"
+                        },
+                        "Rchopper": {
+                          "type": "number",
+                          "minimum": 0.1,
+                          "maximum": 1000000,
+                          "description": "chopper 制动电阻 [Ω]"
+                        },
+                        "Imax": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 200000,
+                          "description": "网侧电流上限 [A]"
+                        },
+                        "modIndex": {
+                          "type": "number",
+                          "minimum": 0.1,
+                          "maximum": 1.2,
+                          "description": "最大调制比 []"
+                        }
+                      },
+                      "required": [
+                        "tauT",
+                        "torqueRate",
+                        "torqueMax",
+                        "etaC",
+                        "limit",
+                        "Cdc",
+                        "Vdc0",
+                        "VdcMax",
+                        "Vchopper",
+                        "Rchopper",
+                        "Imax",
+                        "modIndex"
                       ]
                     },
                     "provenance": {
@@ -1515,6 +2271,86 @@
               "additionalProperties": false,
               "properties": {
                 "kernel": {
+                  "const": "one-mass"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "Jtot": {
+                      "type": "number",
+                      "minimum": 0.00001,
+                      "maximum": 400,
+                      "description": "等值惯量系数 [s]"
+                    },
+                    "Dtot": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2000,
+                      "description": "等值阻尼系数 [pu]"
+                    },
+                    "Winit": {
+                      "type": "number",
+                      "minimum": 0.06,
+                      "maximum": 2,
+                      "description": "初始转速 [pu]"
+                    }
+                  },
+                  "required": [
+                    "Jtot",
+                    "Dtot",
+                    "Winit"
+                  ]
+                },
+                "provenance": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "source-derived",
+                        "engineering-template",
+                        "user-supplied"
+                      ]
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 1,
+                      "maxItems": 24
+                    },
+                    "assumptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 0,
+                      "maxItems": 24
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "sources",
+                    "assumptions"
+                  ]
+                }
+              },
+              "required": [
+                "kernel",
+                "params"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kernel": {
                   "const": "two-mass"
                 },
                 "params": {
@@ -1557,6 +2393,121 @@
                     "Jtgen",
                     "Dsh",
                     "Ksh",
+                    "Winit"
+                  ]
+                },
+                "provenance": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "source-derived",
+                        "engineering-template",
+                        "user-supplied"
+                      ]
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 1,
+                      "maxItems": 24
+                    },
+                    "assumptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 0,
+                      "maxItems": 24
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "sources",
+                    "assumptions"
+                  ]
+                }
+              },
+              "required": [
+                "kernel",
+                "params"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kernel": {
+                  "const": "three-mass"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "Jtwtg": {
+                      "type": "number",
+                      "minimum": 0.00001,
+                      "maximum": 200,
+                      "description": "风轮惯量系数 [s]"
+                    },
+                    "Jtmid": {
+                      "type": "number",
+                      "minimum": 0.00001,
+                      "maximum": 200,
+                      "description": "中间轴/齿轮箱惯量系数 [s]"
+                    },
+                    "Jtgen": {
+                      "type": "number",
+                      "minimum": 0.00001,
+                      "maximum": 200,
+                      "description": "发电机惯量系数 [s]"
+                    },
+                    "Ksh": {
+                      "type": "number",
+                      "minimum": 0.01,
+                      "maximum": 100000,
+                      "description": "低速轴刚度系数 [pu/s]"
+                    },
+                    "Dsh": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2000,
+                      "description": "低速轴阻尼系数 [pu]"
+                    },
+                    "Ksh2": {
+                      "type": "number",
+                      "minimum": 0.01,
+                      "maximum": 100000,
+                      "description": "高速轴刚度系数 [pu/s]"
+                    },
+                    "Dsh2": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2000,
+                      "description": "高速轴阻尼系数 [pu]"
+                    },
+                    "Winit": {
+                      "type": "number",
+                      "minimum": 0.06,
+                      "maximum": 2,
+                      "description": "初始转速 [pu]"
+                    }
+                  },
+                  "required": [
+                    "Jtwtg",
+                    "Jtmid",
+                    "Jtgen",
+                    "Ksh",
+                    "Dsh",
+                    "Ksh2",
+                    "Dsh2",
                     "Winit"
                   ]
                 },
@@ -1744,6 +2695,194 @@
                     "rotorRpm",
                     "genRpm",
                     "etaB"
+                  ]
+                },
+                "provenance": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "source-derived",
+                        "engineering-template",
+                        "user-supplied"
+                      ]
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 1,
+                      "maxItems": 24
+                    },
+                    "assumptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 0,
+                      "maxItems": 24
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "sources",
+                    "assumptions"
+                  ]
+                }
+              },
+              "required": [
+                "kernel",
+                "params"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kernel": {
+                  "const": "inertia"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "rotorRpm": {
+                      "type": "number",
+                      "minimum": 0.1,
+                      "maximum": 200,
+                      "description": "风轮转速基准 [rpm]"
+                    },
+                    "genRpm": {
+                      "type": "number",
+                      "minimum": 0.1,
+                      "maximum": 10000,
+                      "description": "发电机转速基准 [rpm]"
+                    },
+                    "etaB": {
+                      "type": "number",
+                      "minimum": 0.5,
+                      "maximum": 1,
+                      "description": "传动效率 []"
+                    },
+                    "Jtgear": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 200,
+                      "description": "齿轮箱折算惯量系数 [s]"
+                    }
+                  },
+                  "required": [
+                    "rotorRpm",
+                    "genRpm",
+                    "etaB",
+                    "Jtgear"
+                  ]
+                },
+                "provenance": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "source-derived",
+                        "engineering-template",
+                        "user-supplied"
+                      ]
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 1,
+                      "maxItems": 24
+                    },
+                    "assumptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 0,
+                      "maxItems": 24
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "sources",
+                    "assumptions"
+                  ]
+                }
+              },
+              "required": [
+                "kernel",
+                "params"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kernel": {
+                  "const": "planetary"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "rotorRpm": {
+                      "type": "number",
+                      "minimum": 0.1,
+                      "maximum": 200,
+                      "description": "风轮转速基准 [rpm]"
+                    },
+                    "genRpm": {
+                      "type": "number",
+                      "minimum": 0.1,
+                      "maximum": 10000,
+                      "description": "发电机转速基准 [rpm]"
+                    },
+                    "etaB": {
+                      "type": "number",
+                      "minimum": 0.5,
+                      "maximum": 1,
+                      "description": "传动效率 []"
+                    },
+                    "stageRatio": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 100,
+                      "description": "行星级变比 []"
+                    },
+                    "Kmesh": {
+                      "type": "number",
+                      "minimum": 0.01,
+                      "maximum": 100000,
+                      "description": "行星级啮合刚度系数 [pu/s]"
+                    },
+                    "Dmesh": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2000,
+                      "description": "行星级啮合阻尼系数 [pu]"
+                    }
+                  },
+                  "required": [
+                    "rotorRpm",
+                    "genRpm",
+                    "etaB",
+                    "stageRatio",
+                    "Kmesh",
+                    "Dmesh"
                   ]
                 },
                 "provenance": {
@@ -2021,6 +3160,236 @@
                 "kernel",
                 "params"
               ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kernel": {
+                  "const": "dfig-dq"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "genRadPerRpm": {
+                      "type": "number",
+                      "minimum": 0.1,
+                      "maximum": 0.11,
+                      "description": "机侧转速换算系数 [rad/s/rpm]"
+                    },
+                    "syncRpm": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 10000,
+                      "description": "发电机同步转速 [rpm]"
+                    },
+                    "poles": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 100,
+                      "description": "极对数 []"
+                    },
+                    "vRated": {
+                      "type": "number",
+                      "minimum": 100,
+                      "maximum": 20000,
+                      "description": "额定线电压 [V]"
+                    },
+                    "Rs": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10,
+                      "description": "定子电阻 [Ω]"
+                    },
+                    "Rr": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10,
+                      "description": "转子电阻 [Ω]"
+                    },
+                    "Ls": {
+                      "type": "number",
+                      "minimum": 0.00001,
+                      "maximum": 10,
+                      "description": "定子电感 [H]"
+                    },
+                    "Lr": {
+                      "type": "number",
+                      "minimum": 0.00001,
+                      "maximum": 10,
+                      "description": "转子电感 [H]"
+                    },
+                    "Lm": {
+                      "type": "number",
+                      "minimum": 0.00001,
+                      "maximum": 10,
+                      "description": "激磁电感 [H]"
+                    }
+                  },
+                  "required": [
+                    "genRadPerRpm",
+                    "syncRpm",
+                    "poles",
+                    "vRated",
+                    "Rs",
+                    "Rr",
+                    "Ls",
+                    "Lr",
+                    "Lm"
+                  ]
+                },
+                "provenance": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "source-derived",
+                        "engineering-template",
+                        "user-supplied"
+                      ]
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 1,
+                      "maxItems": 24
+                    },
+                    "assumptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 0,
+                      "maxItems": 24
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "sources",
+                    "assumptions"
+                  ]
+                }
+              },
+              "required": [
+                "kernel",
+                "params"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kernel": {
+                  "const": "pmsg-dq"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "genRadPerRpm": {
+                      "type": "number",
+                      "minimum": 0.1,
+                      "maximum": 0.11,
+                      "description": "机侧转速换算系数 [rad/s/rpm]"
+                    },
+                    "poles": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 100,
+                      "description": "极对数 []"
+                    },
+                    "vRated": {
+                      "type": "number",
+                      "minimum": 100,
+                      "maximum": 20000,
+                      "description": "额定线电压 [V]"
+                    },
+                    "Rs": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10,
+                      "description": "定子电阻 [Ω]"
+                    },
+                    "Ld": {
+                      "type": "number",
+                      "minimum": 0.00001,
+                      "maximum": 10,
+                      "description": "d 轴电感 [H]"
+                    },
+                    "Lq": {
+                      "type": "number",
+                      "minimum": 0.00001,
+                      "maximum": 10,
+                      "description": "q 轴电感 [H]"
+                    },
+                    "psi": {
+                      "type": "number",
+                      "minimum": 0.01,
+                      "maximum": 1000,
+                      "description": "永磁磁链 [Wb]"
+                    }
+                  },
+                  "required": [
+                    "genRadPerRpm",
+                    "poles",
+                    "vRated",
+                    "Rs",
+                    "Ld",
+                    "Lq",
+                    "psi"
+                  ]
+                },
+                "provenance": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "source-derived",
+                        "engineering-template",
+                        "user-supplied"
+                      ]
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 1,
+                      "maxItems": 24
+                    },
+                    "assumptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 0,
+                      "maxItems": 24
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "sources",
+                    "assumptions"
+                  ]
+                }
+              },
+              "required": [
+                "kernel",
+                "params"
+              ]
             }
           ]
         },
@@ -2149,6 +3518,149 @@
                     "torqueMax",
                     "etaC",
                     "limit"
+                  ]
+                },
+                "provenance": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "source-derived",
+                        "engineering-template",
+                        "user-supplied"
+                      ]
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 1,
+                      "maxItems": 24
+                    },
+                    "assumptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 0,
+                      "maxItems": 24
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "sources",
+                    "assumptions"
+                  ]
+                }
+              },
+              "required": [
+                "kernel",
+                "params"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kernel": {
+                  "const": "dc-link"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "tauT": {
+                      "type": "number",
+                      "minimum": 0.02,
+                      "maximum": 10,
+                      "description": "转矩响应时间 [s]"
+                    },
+                    "torqueRate": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 1000000000,
+                      "description": "内置转矩指令限速 [N·m/s]"
+                    },
+                    "torqueMax": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 1000000000,
+                      "description": "机侧转矩上限 [N·m]"
+                    },
+                    "etaC": {
+                      "type": "number",
+                      "minimum": 0.5,
+                      "maximum": 1,
+                      "description": "变流器效率 []"
+                    },
+                    "limit": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 30,
+                      "description": "支路容量（0 代表未给定） [MW]"
+                    },
+                    "Cdc": {
+                      "type": "number",
+                      "minimum": 0.0001,
+                      "maximum": 10,
+                      "description": "直流母线电容 [F]"
+                    },
+                    "Vdc0": {
+                      "type": "number",
+                      "minimum": 100,
+                      "maximum": 20000,
+                      "description": "初始母线电压 [V]"
+                    },
+                    "VdcMax": {
+                      "type": "number",
+                      "minimum": 110,
+                      "maximum": 22000,
+                      "description": "母线过压阈值 [V]"
+                    },
+                    "Vchopper": {
+                      "type": "number",
+                      "minimum": 110,
+                      "maximum": 22000,
+                      "description": "chopper 投入电压 [V]"
+                    },
+                    "Rchopper": {
+                      "type": "number",
+                      "minimum": 0.1,
+                      "maximum": 1000000,
+                      "description": "chopper 制动电阻 [Ω]"
+                    },
+                    "Imax": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 200000,
+                      "description": "网侧电流上限 [A]"
+                    },
+                    "modIndex": {
+                      "type": "number",
+                      "minimum": 0.1,
+                      "maximum": 1.2,
+                      "description": "最大调制比 []"
+                    }
+                  },
+                  "required": [
+                    "tauT",
+                    "torqueRate",
+                    "torqueMax",
+                    "etaC",
+                    "limit",
+                    "Cdc",
+                    "Vdc0",
+                    "VdcMax",
+                    "Vchopper",
+                    "Rchopper",
+                    "Imax",
+                    "modIndex"
                   ]
                 },
                 "provenance": {

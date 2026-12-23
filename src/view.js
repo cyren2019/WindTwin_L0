@@ -28,16 +28,20 @@ const specs=()=>{
     :mode==='dedicated'
       ?['专用外部指令','EXTERNAL COMMAND INPUT','六列 CSV 或本机实时帧直接提供三叶片指令和转矩，Modbus 监听保持停止。']
       :['内置控制器','INTERNAL CONTROLLER','模型按风况、转速和参数计算桨距与转矩指令。'];
-  return {
+  const k=slot=>config.components[slot].kernel;
+  const result={
   aero:['二维 Cp 查表','AERODYNAMICS','读取机型的 Cp(叶尖速比，桨距) 曲面，三支叶片的平均桨距参与集体气动计算。',[['v','风速','m/s'],['tsr','叶尖速比',''],['cp','功率系数','',4],['ta','气动转矩','MN·m'],['pa','气动功率','MW']]],
   pitch:['三叶片一阶响应','PITCH ACTUATOR','内置主控使用集体指令。六列回放和实时输入可分别给定三支叶片。',[['bref1','1 号指令','°'],['beta1','1 号预测角','°'],['bref2','2 号指令','°'],['beta2','2 号预测角','°'],['bref3','3 号指令','°'],['beta3','3 号预测角','°']]],
-  shaft:['标幺双质量','DRIVETRAIN','风轮和发电机转动体通过含弹性与阻尼的轴系耦合。',[['rpm','风轮转速','rpm'],['grpm','发电机转速','rpm'],['tl','轴系转矩','MN·m'],['eshaft','轴系弹性储能','MJ'],['shaftDamping','阻尼损耗','kW']]],
+  shaft:k('shaft')==='one-mass'?['单质量刚体','DRIVETRAIN','风轮与发电机等效为单一刚体，只保留转速与总动能。',[['rpm','风轮转速','rpm'],['grpm','发电机转速','rpm'],['eshaft','轴系弹性储能','MJ'],['shaftDamping','阻尼损耗','kW']]]:
+    k('shaft')==='three-mass'?['标幺三质量','DRIVETRAIN','风轮、中间轴与发电机通过两段弹簧阻尼耦合，保留两阶扭转。',[['rpm','风轮转速','rpm'],['grpm','发电机转速','rpm'],['midPu','中间轴转速','pu'],['twist2','高速轴扭转','rad'],['tl','低速轴转矩','MN·m'],['tl2','高速轴转矩','MN·m'],['eshaft','轴系弹性储能','MJ'],['shaftDamping','阻尼损耗','kW']]]:
+    ['标幺双质量','DRIVETRAIN','风轮和发电机转动体通过含弹性与阻尼的轴系耦合。',[['rpm','风轮转速','rpm'],['grpm','发电机转速','rpm'],['tl','轴系转矩','MN·m'],['eshaft','轴系弹性储能','MJ'],['shaftDamping','阻尼损耗','kW']]],
   gear:['转速基准比 · ×'+fmt(WT.ratio(config),2),'GEARBOX','瞬态两端转速由双质量模型分别求解。',[['rpm','低速侧','rpm'],['grpm','高速侧','rpm'],['gearLoss','传动损耗','kW']]],
-  gen:config.type==='DF'?['双馈感应 · DFIG','GENERATOR / DFIG','定子直接并网。转子支路有功按理想转差分配及配置效率计算。',[['grpm','发电机转速','rpm',1],['slip','转差率','',4],['ps','定子有功','MW',3],['pr','转子支路有功','MW',3]]]:
-    ['永磁同步 · PMSG','GENERATOR / PMSG','发电机功率通过全功率变流器送至电网。',[['grpm','发电机转速','rpm'],['te','电磁转矩','kN·m'],['pm','机侧机械功率','MW'],['pr','机侧电功率','MW']]],
-  conv:[config.type==='DF'?'部分功率 · 双向':'全功率 · 背靠背','CONVERTER','按转矩动态与效率估算支路有功。正值表示向电网送出。',[['tref','转矩指令','kN·m'],['te','电磁阻转矩','kN·m'],['pc','网侧支路','MW',3],['load','支路负载率','%']]],
+  gen:config.type==='DF'?['双馈感应 · DFIG','GENERATOR / DFIG',k('gen')==='dfig-dq'?'定子直接并网，转子经 DQ 电压电流方程与直流母线变流器耦合。':'定子直接并网。转子支路有功按理想转差分配及配置效率计算。',[['grpm','发电机转速','rpm',1],['slip','转差率','',4],['ps','定子有功','MW',3],['pr','转子支路有功','MW',3],...(k('gen')==='dfig-dq'?[['ids','定子 d 电流','A',1],['iqs','定子 q 电流','A',1],['idr','转子 d 电流','A',1],['iqr','转子 q 电流','A',1]]:[])]]:
+    ['永磁同步 · PMSG','GENERATOR / PMSG',k('gen')==='pmsg-dq'?'按转子磁场定向 DQ 方程计算电流、磁链与电磁转矩，经全功率变流器并网。':'发电机功率通过全功率变流器送至电网。',[['grpm','发电机转速','rpm'],['te','电磁转矩','kN·m'],['pm','机侧机械功率','MW'],['pr','机侧电功率','MW'],...(k('gen')==='pmsg-dq'?[['id','d 轴电流','A',1],['iq','q 轴电流','A',1]]:[])]],
+  conv:[config.type==='DF'?'部分功率 · 双向':'全功率 · 背靠背','CONVERTER',k('conv')==='dc-link'?'直流母线能量平衡、电压限幅与 chopper 泄放共同决定网侧送出功率。':'按转矩动态与效率估算支路有功。正值表示向电网送出。',[['tref','转矩指令','kN·m'],['te','电磁阻转矩','kN·m'],['pc','网侧支路','MW',3],['load','支路负载率','%'],...(k('conv')==='dc-link'?[['vdc','直流母线电压','V',1],['dcIn','机侧输入','MW',3],['dcPower','网侧输出','MW',3],['chopper','chopper 状态','']]:[])]],
   ctrl:[...ctrl,[['grpm','发电机转速','rpm'],['bref','平均桨距指令','°'],['tref','转矩指令','kN·m'],['p','总有功','MW',3]]],
   };
+  return result;
 };
 const seq=n=>Array.from({length:n},(_,j)=>j),str=(n,fn)=>seq(n).map(fn).join('');
 const stops=(id,colors,x=0,y=1)=>`<linearGradient id="${id}" x2="${x}" y2="${y}">${colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
@@ -260,11 +264,26 @@ function renderControllerPanel(){
   }
   updateModbusStatus();
 }
+function renderKernelChoice(){
+  const box=$('kernel-choice'),sel=$('kernel-select');if(!box||!sel||!config)return;
+  const info=WT.kernelInfo?.[chosen];
+  if(!['shaft','gear','gen','conv'].includes(chosen)||!info){box.hidden=true;return;}
+  box.hidden=false;
+  const cur=config.components[chosen].kernel;
+  const keys=Object.keys(info).filter(k=>{
+    if(chosen==='gear'&&config.type==='DD')return k==='fixed-ratio';
+    if(chosen==='gen')return (config.type==='DF')===k.startsWith('dfig');
+    return true;
+  });
+  sel.innerHTML=keys.map(k=>{const [name,lv]=info[k];return `<option value="${k}" ${k===cur?'selected':''}>${name} · ${lv}</option>`}).join('');
+  sel.title='切换当前部件的模型复杂度；装配后重新校验并重跑';
+}
 function selectPart(k){
   chosen=k;
   document.querySelectorAll('[data-pick]').forEach(g=>g.classList.toggle('hot',g.dataset.pick===k));
   document.querySelectorAll('[data-part]').forEach(g=>g.classList.toggle('active',g.dataset.part===k));
   const [alias,code,summary,metrics]=specs()[k];set('title',WT.names[k]);set('class',code);set('desc',summary);
+  renderKernelChoice();
   $('signals').innerHTML=metrics.map(([id,label,unit])=>`<div class="between"><span>${label}</span><span><b id="m_${id}"></b> <small>${unit}</small></span></div>`).join('');
   if(k==='ctrl')renderControllerPanel();
   else{
@@ -279,7 +298,10 @@ function selectPart(k){
   if(last)signalValues(last.s);
 }
 function signalValues(s){
-  for(const [id,,,digits] of specs()[chosen][3])set('m_'+id,fmt(s[id],digits??2));
+  for(const [id,,,digits] of specs()[chosen][3]){
+    const v=s[id];
+    set('m_'+id,typeof v==='number'?fmt(v,digits??2):(v===null||v===undefined?'—':String(v)));
+  }
 }
 function matchSlots(){
   const type=$('trans').value,df=type==='DF';
@@ -365,7 +387,9 @@ function renderConfig(){
   $('wind').value=w.mode;$('lo').value=w.lo;$('hi').value=w.hi;formWind();
   const list=items(WT.names).filter(([k])=>!(k==='gear'&&config.type==='DD'));
   set('machine',config.name+' · 仿真基准 '+config.components.ctrl.params.rated+' MW');set('count',list.length+' 个在用');
-  $('parts').innerHTML=list.map(([k,v])=>`<button class="part" data-part="${k}">${icon(k)}<span><b>${v}</b><small>${specs()[k][0]}</small></span><i>›</i></button>`).join('');
+  const lv=WT.levelOf(config);
+  for(const b of $('levels')?.children??[])b.classList.toggle('active',b.dataset.level===lv);
+  $('parts').innerHTML=list.map(([k,v])=>{const ki=WT.kernelInfo?.[k]?.[config.components[k].kernel];return `<button class="part" data-part="${k}" title="${ki?ki[0]+' · '+ki[1]:''}">${icon(k)}<span><b>${v}</b><small>${specs()[k][0]}${ki?' · '+ki[1]:''}</small></span><i>›</i></button>`}).join('');
   $('parts').querySelectorAll('button').forEach(b=>b.onclick=()=>selectPart(b.dataset.part));
   const brief={step:'第 5 秒风速阶跃',ramp:'第 5–25 秒匀速变化',gust:'第 5–17 秒单次阵风',noise:'有色随机风 · 种子 '+w.seed,steady:'恒定风',csv:'CSV 回放 · 风速插值、指令保持',
     original:'NHSWind01 原始风序列',live:'本机实时输入 · POST /input'};
@@ -498,6 +522,16 @@ function renderCatalog(){
   }
 }
 for(const e of $('views').children)e.onclick=()=>{if(!config)return;view=e.dataset.view;for(const b of $('views').children)b.classList.toggle('active',e===b);redraw()};
+for(const b of $('levels')?.children??[])b.onclick=()=>{
+  if(!config)return;
+  try{cmd('load',WT.applyLevel(config,b.dataset.level));tip('已切换到 '+WT.levelLabels[b.dataset.level]);}
+  catch(e){tip(e.message)}
+};
+$('kernel-select').onchange=e=>{
+  if(!config)return;
+  try{cmd('load',WT.setKernel(config,chosen,e.target.value));}
+  catch(err){tip(err.message);selectPart(chosen)}
+};
 $('hub-m').onchange=()=>{
   try{
     const value=$('hub-m').valueAsNumber;
@@ -524,7 +558,10 @@ $('download').onclick=()=>{
     cols.push('beta1','beta2','beta3','bref1','bref2','bref3','seq');
     head+=',beta1_deg,beta2_deg,beta3_deg,beta1Cmd_deg,beta2Cmd_deg,beta3Cmd_deg,input_seq';
   }
-  const csv=[head+',flags',...historyRows.map(s=>wallTime(s.wallMs)+','+cols.map(k=>s[k]===null?'':fmt(s[k],7)).join(',')+','+s.flags.join('|'))].join('\r\n');
+  cols.push('midPu','twist2','tl2','vdc','dcIn','dcPower','chopper','id','iq','ids','iqs','idr','iqr');
+  head+=',midSpeed_pu,shaft2Twist_rad,shaft2Torque_MNm,vdc_V,dcIn_MW,dcPower_MW,chopper,dq_dAxis_A,dq_qAxis_A,stator_dAxis_A,stator_qAxis_A,rotor_dAxis_A,rotor_qAxis_A';
+  const cell=v=>v===null||v===undefined?'':typeof v==='number'?fmt(v,7):v;
+  const csv=[head+',flags',...historyRows.map(s=>wallTime(s.wallMs)+','+cols.map(k=>cell(s[k])).join(',')+','+s.flags.join('|'))].join('\r\n');
   writeFile('WindTwin_'+WT.modelKey(config)+'_60s.csv','\uFEFF'+csv,'text/csv;charset=utf-8');
 };
 $('apply').onclick=()=>tryAction(()=>{

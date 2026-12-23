@@ -73,6 +73,8 @@ main{max-width:1810px;margin:auto;padding:15px clamp(13px,1.7vw,32px)}
 .modbus-status[data-state="starting"]{border-color:#ecd7ad;background:#fff9ec;color:#86611e}
 .draft-note{display:inline-block;margin-top:4px;color:#9a5b14;font-weight:600}
 .unused-params{font-size:11.5px;color:var(--muted);margin-bottom:9px}
+.kernel-choice{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 11px;font-size:12px;color:var(--muted)}
+.kernel-choice select{flex:1;min-height:30px;padding:4px 6px;font-size:12px}
 .scale-settings{display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid #e1eaef;font-size:12px;color:#516773}
 .scale-settings input{width:75px;min-height:28px;padding:3px 6px}
 .g-eyebrow{fill:#dbedf5;font-size:15px;font-weight:650;letter-spacing:.04em}
@@ -114,6 +116,7 @@ main{max-width:1810px;margin:auto;padding:15px clamp(13px,1.7vw,32px)}
 <div class="center">
 <section class="panel">
 <div class="bar"><div id="views" class="seg"><button data-view="scale" class="active">比例外形</button><button data-view="cut">机舱透视</button><button data-view="graph">系统组装</button></div>
+<div id="levels" class="seg" aria-label="整机复杂度预设" title="L0 单质量 / L1 默认 / L2 多域动态"><button data-level="L0" title="L0 代数/查表">L0</button><button data-level="L1" class="active" title="L1 低阶集中参数">L1</button><button data-level="L2" title="L2 多域动态耦合">L2</button></div>
 <span class="mute" id="machine"></span></div>
 <div id="scale-settings" class="scale-settings"><label for="hub-m">轮毂高度</label><input id="hub-m" type="number" step=".1" value="70" min="1" max="350" aria-label="轮毂高度（米）"><span>m</span></div>
 <div id="assemble" hidden><div class="row">
@@ -132,6 +135,7 @@ main{max-width:1810px;margin:auto;padding:15px clamp(13px,1.7vw,32px)}
 <div class="bar"><h2>部件检查器</h2><span class="pill">在线计算</span></div>
 <div class="section"><div class="kicker" id="class"></div><h2 id="title"></h2><p id="desc"></p><div id="signals"></div></div>
 <div class="section"><div class="between"><h2>模型参数</h2><button class="link" id="restore">恢复默认值</button></div>
+<div id="kernel-choice" class="kernel-choice" hidden><label for="kernel-select">模型内核</label><select id="kernel-select"></select></div>
 <div id="params"></div><button id="apply" class="primary">应用并重跑</button>
 <div class="flex"><button class="fill" id="save">另存参数集</button><button class="fill" id="moduleOut">导出模块</button></div>
 </div>
