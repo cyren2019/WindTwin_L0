@@ -13,6 +13,23 @@
 | 单文件离线 | 双击 `WindTwin_L0.html`，使用原模型风序列，或选 `CSV 回放` 导入风速及指令 |
 | 命令行离线 | `node run_ccwe87df.cjs --output ccwe87df.csv`，快速完成原模型 200 秒算例 |
 | 本机在线 | 运行 `node server.cjs` 并打开本机页面。后台可连续运行原始风序列或 CSV，也可选择 `在线实时输入` 接收本机数据推送 |
+| 后台启停（多平台） | `node service.cjs start|stop|restart|status`，或 `npm run svc:start` / `svc:stop` / `svc:status`；同时支持管理 `modbus` 台架服务 |
+
+## 多平台服务启停
+
+`service.cjs` 使用 Node.js 管理后台进程，Windows、macOS、Linux 用法一致，PID 和日志保存在 `.run/`：
+
+```bash
+node service.cjs start              # 后台启动 server.cjs（默认 127.0.0.1:8877）
+node service.cjs status             # 查看 server 与 modbus 状态
+node service.cjs stop               # 停止在线服务
+node service.cjs restart            # 重启
+node service.cjs start --port 8878  # 指定端口
+node service.cjs start modbus -- --wind-profile step --wind-lo 8 --wind-hi 14
+node service.cjs stop modbus
+```
+
+也可以使用 npm 脚本：`npm run svc:start`、`svc:stop`、`svc:restart`、`svc:status`、`svc:modbus:start`、`svc:modbus:stop`。
 
 ## 通用机型模板
 

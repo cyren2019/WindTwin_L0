@@ -9,6 +9,12 @@
   "scripts": {
     "start": "node server.cjs",
     "start:modbus": "node modbus-server.cjs",
+    "svc:start": "node service.cjs start",
+    "svc:stop": "node service.cjs stop",
+    "svc:restart": "node service.cjs restart",
+    "svc:status": "node service.cjs status",
+    "svc:modbus:start": "node service.cjs start modbus",
+    "svc:modbus:stop": "node service.cjs stop modbus",
     "build": "node build.cjs",
     "test": "node checks/control-config.cjs && node checks/verify.cjs && node checks/ccwe87df.cjs && node checks/model-import.cjs && node checks/complexity.cjs && node checks/routes.cjs && node checks/modbus.cjs",
     "test:modbus": "node checks/modbus.cjs",
