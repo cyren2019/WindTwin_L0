@@ -71,39 +71,63 @@ function cut(){
   return defs+`
 <path d="M16 34V18H32 M778 18H794V34 M16 374V390H32 M778 390H794V374" fill="none" stroke="#489fb5" stroke-width="1.5" opacity=".8"/>
 <path d="M362 288L353 425H503L492 288Z" class="rim" ${flat}/>
+<path d="M368 290L359 425M497 425L486 290" stroke="#3d8ba0" stroke-width="1" opacity=".55" fill="none"/>
 <path d="M358 330H499M356 370H501" stroke="#3f8fa5" stroke-width="1.2" opacity=".7"/>
+<ellipse cx="428" cy="288" rx="72" ry="11" fill="none" stroke="#5ce8dc" stroke-width="1.4" opacity=".7"/>
+<ellipse cx="428" cy="288" rx="64" ry="7" fill="none" stroke="#3f8fa5" stroke-width="1" stroke-dasharray="3 5" opacity=".8"/>
 <rect x="322" y="270" width="204" height="36" rx="11" ${flat}/>
 <path d="M177 164L224 125Q241 110 292 110H655Q718 112 728 150L744 231Q748 272 714 283L272 291L183 260Z" fill="none" stroke="#7fdff0" stroke-width="1.4" stroke-dasharray="7 6" opacity=".8"/>
+<path d="M201 171L241 138Q253 128 300 128H659Q693 128 706 153L722 226Q729 252 694 263L273 271L201 247Z" fill="none" stroke="#3d8ba0" stroke-width="1" opacity=".6"/>
+<path d="M300 128V158 M470 128V160 M628 130V156 M300 271V246 M470 271V250 M672 267V246" stroke="#3d8ba0" stroke-width="1.1" opacity=".55" fill="none"/>
 <path d="M224 258H708L690 273L247 277Z" ${flat}/>
 <path d="M567 150V170H662V154" stroke="#5ce8dc" stroke-width="1.4" fill="none" stroke-dasharray="4 4" opacity=".8"/>
-${pick('shaft',`<rect class="rim" x="173" y="195" width="${dd?228:375}" height="28" rx="6" ${flat}/>
-${[240,288].map(x=>`<rect x="${x-9}" y="181" width="18" height="56" rx="5" fill="#0f3446" fill-opacity=".6" stroke="#6fc8da" stroke-width="1.4"/>`).join('')}
-<rect x="212" y="199" width="95" height="20" rx="5" ${flat}/>`)}
+${pick('shaft',`<path d="M165 209H${dd?401:548}" stroke="#3f8fa5" stroke-width="1" stroke-dasharray="8 5" opacity=".45" fill="none"/>
+<rect class="rim" x="173" y="195" width="${dd?228:375}" height="28" rx="6" ${flat}/>
+<rect x="181" y="189" width="8" height="40" rx="2" fill="#0f3446" fill-opacity=".6" stroke="#6fc8da" stroke-width="1.2"/>
+${[240,288].map(x=>`<rect x="${x-9}" y="181" width="18" height="56" rx="5" fill="#0f3446" fill-opacity=".6" stroke="#6fc8da" stroke-width="1.4"/><circle cx="${x}" cy="209" r="7" fill="none" stroke="#9ff3f2" stroke-width="1.2"/><path d="M${x-13} 237v6 M${x+13} 237v6" stroke="#6fc8da" stroke-width="1.8"/>`).join('')}
+<rect x="212" y="199" width="95" height="20" rx="5" ${flat}/>
+<rect x="${dd?333:318}" y="191" width="10" height="36" rx="2" fill="#0f3446" fill-opacity=".6" stroke="#6fc8da" stroke-width="1.2"/>`)}
 ${pick('gen',`<rect class="rim" x="${genX}" y="${203-gr}" width="${576-genX}" height="${gr*2}" rx="${Math.round(gr*.42)}" ${flat}/>
+${str(Math.max(8,Math.round((560-genX)/9)),j=>`<path d="M${genX+20+j*9} ${203-gr}v-4 M${genX+20+j*9} ${203+gr}v4" stroke="#6fc8da" stroke-width="1.2" opacity=".65"/>`)}
 <rect x="${genX+8}" y="${203-gr+7}" width="${560-genX}" height="${gr*2-14}" rx="${Math.round(gr*.3)}" fill="none" stroke="#3f8fa5" stroke-width="1" opacity=".7"/>
+<path d="M${genX+2} 203H570" stroke="#3f8fa5" stroke-width="1" stroke-dasharray="6 5" opacity=".5" fill="none"/>
 ${str(df?10:14,j=>`<path d="M${genX+18+j*((540-genX)/(df?10:14))} ${203-gr+9}v${gr*2-18}" stroke="${df?'#ffbe77':'#5ce8dc'}" stroke-width="1.6" opacity=".72"/>`)}
 <rect x="${genX+4}" y="${203-12}" width="58" height="24" rx="4" fill="#0c2c3d" stroke="${df?'#c98f55':'#3b9a96'}"/>
 <text x="${genX+33}" y="${203+4}" text-anchor="middle" font-size="12" font-family="Consolas,monospace" fill="${df?'#ffcf94':'#8ff3e8'}">${df?'DFIG':'PMSG'}</text>
-<rect x="${genX-14}" y="188" width="22" height="30" rx="5" fill="#0f3446" fill-opacity=".6" stroke="#6fc8da" stroke-width="1.4"/>`)}
+<rect x="${genX-14}" y="188" width="22" height="30" rx="5" fill="#0f3446" fill-opacity=".6" stroke="#6fc8da" stroke-width="1.4"/>
+<rect x="${dd?genX+64:genX+3}" y="${203-gr-14}" width="34" height="12" rx="2" fill="none" stroke="#6fc8da" stroke-width="1.2"/>
+<path d="M${dd?genX+74:genX+13} ${203-gr-2}v6 M${dd?genX+88:genX+27} ${203-gr-2}v6" stroke="#6fc8da" stroke-width="1.2" opacity=".7"/>`)}
 ${dd?'':pick('gear',`<path class="rim" d="M339 172L360 148H422L453 169V246L435 258H353L332 239Z" ${flat}/>
+<path d="M342 176L352 166 M448 176L438 166 M345 170V240 M448 166V246" stroke="#3d8ba0" stroke-width="1.1" opacity=".6" fill="none"/>
 <circle cx="383" cy="203" r="34" fill="#0f3446" fill-opacity=".7" stroke="#7fdff0" stroke-width="1.6"/>
 <circle cx="383" cy="203" r="20" fill="none" stroke="#4a93a8" stroke-width="1.3"/>
 ${str(8,j=>`<path d="M383 169v-8" transform="rotate(${j*45} 383 203)" stroke="#7fdff0" stroke-width="3" stroke-linecap="round"/>`)}
+${str(6,j=>`<path d="M383 188v-14" transform="rotate(${j*60} 383 203)" stroke="#3f8fa5" stroke-width="1.4" opacity=".8"/>`)}
 <circle cx="383" cy="203" r="4" fill="#7fdff0"/>
-<circle cx="422" cy="181" r="15" fill="#0f3446" fill-opacity=".7" stroke="#7fdff0" stroke-width="1.5"/>`)}
+<circle cx="422" cy="181" r="15" fill="#0f3446" fill-opacity=".7" stroke="#7fdff0" stroke-width="1.5"/>
+${str(6,j=>`<path d="M422 171v-3" transform="rotate(${j*60} 422 181)" stroke="#7fdff0" stroke-width="2" stroke-linecap="round"/>`)}
+<circle cx="424" cy="224" r="11" fill="#0f3446" fill-opacity=".7" stroke="#7fdff0" stroke-width="1.4"/>`)}
 ${pick('conv',`<rect class="rim" x="624" y="140" width="80" height="112" rx="6" fill="#0f3446" fill-opacity=".42" stroke="#6fc8da" stroke-width="1.6"/>
-${str(3,j=>`<g transform="translate(${632+j*23} 150)"><rect width="19" height="92" rx="3" fill="#0f3446" fill-opacity=".7" stroke="#5ce8dc" stroke-width="1.3"/>${str(8,n=>`<path d="M5 ${20+n*7}h9" stroke="#5ce8dc" stroke-width="1.4" opacity=".65"/>`)}</g>`)}`)}
+<path d="M632 147H696 M632 245H696" stroke="#5ce8dc" stroke-width="1.2" opacity=".6"/>
+${str(3,j=>`<g transform="translate(${632+j*23} 150)"><rect width="19" height="92" rx="3" fill="#0f3446" fill-opacity=".7" stroke="#5ce8dc" stroke-width="1.3"/>${str(8,n=>`<path d="M5 ${20+n*7}h9" stroke="#5ce8dc" stroke-width="1.4" opacity=".65"/>`)}</g>`)}
+${str(6,j=>`<path d="M${665+j*4} 250v5" stroke="#5ce8dc" stroke-width="1.2" opacity=".6"/>`)}`)}
 ${pick('ctrl',`<rect class="rim" x="531" y="126" width="74" height="24" rx="4" fill="#0f3446" fill-opacity=".6" stroke="#5ce8dc" stroke-width="1.4"/>
-${str(6,i=>`<path d="M${540+i*11} 132v12" stroke="#5ce8dc" stroke-width="2.4" opacity=".8"/>`)}`)}
+${str(6,i=>`<path d="M${540+i*11} 132v12" stroke="#5ce8dc" stroke-width="2.4" opacity=".8"/>`)}
+${str(3,i=>`<circle cx="${560+i*11}" cy="146" r="1.7" fill="#5ce8dc" opacity=".8"/>`)}`)}
 ${pick('aero',`<g transform="translate(153 209) scale(.61 1)"><g id="wheel">${str(3,j=>`<g transform="rotate(${j*120})">
 <path class="rim" d="M-13 -26L-24 -80Q-31 -116 -17 -158L1 -237Q5 -246 8 -234L23 -102Q26 -78 14 -26Z" fill="#0f3446" fill-opacity=".55" stroke="#8fe3ea" stroke-width="2.6"/>
 <path d="M-10 -30L-18 -100L1 -225L-4 -100Z" fill="#5ce8dc" fill-opacity=".18"/>
+<path d="M-14 -36H16 M-15 -46H16" stroke="#5ce8dc" stroke-width="1.8" opacity=".7"/>
 </g>`)}</g></g>
 <ellipse class="rim" cx="153" cy="209" rx="26" ry="38" fill="#0f3446" fill-opacity=".42" stroke="#6fc8da" stroke-width="1.6"/>
-<ellipse cx="153" cy="209" rx="12" ry="18" fill="none" stroke="#4a93a8" stroke-width="1.2"/>`)}
+<ellipse cx="153" cy="209" rx="20" ry="30" fill="none" stroke="#3f8fa5" stroke-width="1" stroke-dasharray="3 4" opacity=".8"/>
+<ellipse cx="153" cy="209" rx="12" ry="18" fill="none" stroke="#4a93a8" stroke-width="1.2"/>
+<path d="M139 195Q127 209 139 223" fill="none" stroke="#9ff3f2" stroke-width="1.2" opacity=".6"/>`)}
 ${pick('pitch',`<ellipse class="rim" cx="151" cy="209" rx="30" ry="44" fill="none" stroke="#5ce8dc" stroke-width="1.6"/>
 <ellipse cx="145" cy="209" rx="22" ry="34" fill="#0f3446" fill-opacity=".42" stroke="#6fc8da" stroke-width="1.5"/>
-<ellipse cx="145" cy="209" rx="8" ry="13" fill="none" stroke="#4a93a8" stroke-width="1.2"/>`)}
+<ellipse cx="145" cy="209" rx="16" ry="25" fill="none" stroke="#3f8fa5" stroke-width="1" stroke-dasharray="3 4" opacity=".8"/>
+<ellipse cx="145" cy="209" rx="8" ry="13" fill="none" stroke="#4a93a8" stroke-width="1.2"/>
+<path d="M175 185v10 M175 203v10 M175 221v12 M117 189v10 M117 207v10 M117 225v8" stroke="#5ce8dc" stroke-width="1.6" opacity=".6"/>`)}
 ${annotation('aero',145,146,80,56,'风轮气动',66)}
 ${annotation('shaft',274,193,282,69,'主轴与轴承',80)}
 ${dd?'':annotation('gear',383,157,405,48,df?'高速齿轮箱':'中速齿轮箱',88)}
