@@ -1,0 +1,3 @@
+# Optional: only for `python checks/fmi_check.py --fmpy`.
+# Core WindTwin, the built-in FMI runner, server and Modbus bench use Python standard library only.
+fmpy

@@ -1,0 +1,74 @@
+{
+  "result": "pass",
+  "model": "CCWE87DF",
+  "transport": "Modbus TCP loopback",
+  "durationS": 21.96,
+  "protocol": {
+    "initialWorkPoint": {
+      "rotorRpm": 16.37,
+      "torqueNm": 5096,
+      "powerW": 903837
+    },
+    "session1UsedSequence": 100,
+    "checks": [
+      "register encoding",
+      "signed values",
+      "FC exceptions",
+      "session reset",
+      "duplicate/gap",
+      "timeout freeze and recovery",
+      "disabled freeze and recovery"
+    ]
+  },
+  "closedLoop": {
+    "exactSessionUsedAck": true,
+    "allFeedbackFlagsObserved": true,
+    "noProtocolOrFaultErrors": true,
+    "pitchLoopClosed": true,
+    "torqueLoopClosed": true,
+    "finalSpeedNearTarget": true,
+    "finalPowerPositive": true
+  },
+  "integrated": [
+    "builtin mode opens no listener",
+    "external configuration binds requested host/port/unit/timeout",
+    "PLC session and feedback work",
+    "page pause is blocked in external mode",
+    "reset keeps listener and clears session",
+    "port change closes old client",
+    "builtin and dedicated inputs stop listener",
+    "bind error pauses model without fallback"
+  ],
+  "environmentInitial": [
+    "environment values seed the first external Modbus configuration"
+  ],
+  "acknowledgementLatency": {
+    "count": 360,
+    "p50_ms": 45.882,
+    "p99_ms": 64.589,
+    "max_ms": 67.908
+  },
+  "controller": {
+    "targetRpm": 17.5,
+    "kp": 6,
+    "ki": 2,
+    "torqueGain": 2350,
+    "torqueMaxNm": 8036.6,
+    "pitchCommandRangeDeg": 14.205,
+    "pitchActualRangeDeg": 13.82,
+    "torqueCommandRangeNm": 1861.173,
+    "torqueActualRangeNm": 2704.1,
+    "rotorMinRpm": 15.48,
+    "rotorMaxRpm": 19.09,
+    "finalRotorRpm": 17.54,
+    "finalRpmError": 0.04,
+    "finalPitchDeg": [
+      12,
+      12,
+      12
+    ],
+    "finalTorqueNm": 7941,
+    "finalPowerW": 1509094,
+    "finalSimTimeMs": 18020
+  }
+}

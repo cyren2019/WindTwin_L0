@@ -1,0 +1,2572 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WindTwin model exchange v2",
+  "description": "Use the WindTwin validator for cross-field, matrix shape, topology and integration checks.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "const": "windtwin.plant"
+        },
+        "version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "turbine"
+        },
+        "model": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,47}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 70
+        },
+        "type": {
+          "enum": [
+            "DF",
+            "DD",
+            "MS"
+          ]
+        },
+        "numerics": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "solver": {
+              "const": "ode3"
+            },
+            "step_s": {
+              "const": 0.01
+            },
+            "initialization": {
+              "enum": [
+                "fixed-pu",
+                "equilibrium"
+              ]
+            }
+          },
+          "required": [
+            "solver",
+            "step_s",
+            "initialization"
+          ]
+        },
+        "components": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "aero": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kernel": {
+                      "const": "cp-table"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "R": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 250,
+                          "description": "风轮半径 [m]"
+                        },
+                        "rho": {
+                          "type": "number",
+                          "minimum": 0.5,
+                          "maximum": 2,
+                          "description": "空气密度 [kg/m³]"
+                        }
+                      },
+                      "required": [
+                        "R",
+                        "rho"
+                      ]
+                    },
+                    "provenance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "source-derived",
+                            "engineering-template",
+                            "user-supplied"
+                          ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "assumptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 0,
+                          "maxItems": 24
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sources",
+                        "assumptions"
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "tsr": {
+                          "type": "array",
+                          "items": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "minItems": 2,
+                          "maxItems": 256
+                        },
+                        "bladeDeg": {
+                          "type": "array",
+                          "items": {
+                            "type": "number",
+                            "minimum": -40,
+                            "maximum": 130
+                          },
+                          "minItems": 2,
+                          "maxItems": 121
+                        },
+                        "cp": {
+                          "type": "array",
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "number",
+                              "minimum": -100,
+                              "maximum": 0.8
+                            },
+                            "minItems": 2,
+                            "maxItems": 121
+                          },
+                          "minItems": 2,
+                          "maxItems": 256
+                        }
+                      },
+                      "required": [
+                        "tsr",
+                        "bladeDeg",
+                        "cp"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kernel",
+                    "params",
+                    "data"
+                  ]
+                }
+              ]
+            },
+            "pitch": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kernel": {
+                      "const": "three-pitch-lag"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "tauB": {
+                          "type": "number",
+                          "minimum": 0.02,
+                          "maximum": 10,
+                          "description": "变桨执行时间常数 [s]"
+                        },
+                        "rate": {
+                          "type": "number",
+                          "minimum": 0.1,
+                          "maximum": 50,
+                          "description": "内置指令限速 [°/s]"
+                        }
+                      },
+                      "required": [
+                        "tauB",
+                        "rate"
+                      ]
+                    },
+                    "provenance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "source-derived",
+                            "engineering-template",
+                            "user-supplied"
+                          ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "assumptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 0,
+                          "maxItems": 24
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sources",
+                        "assumptions"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kernel",
+                    "params"
+                  ]
+                }
+              ]
+            },
+            "shaft": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kernel": {
+                      "const": "two-mass"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "Jtwtg": {
+                          "type": "number",
+                          "minimum": 0.00001,
+                          "maximum": 200,
+                          "description": "风轮惯量系数 [s]"
+                        },
+                        "Jtgen": {
+                          "type": "number",
+                          "minimum": 0.00001,
+                          "maximum": 200,
+                          "description": "发电机惯量系数 [s]"
+                        },
+                        "Dsh": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 2000,
+                          "description": "轴系阻尼系数 [pu]"
+                        },
+                        "Ksh": {
+                          "type": "number",
+                          "minimum": 0.01,
+                          "maximum": 100000,
+                          "description": "轴系刚度系数 [pu/s]"
+                        },
+                        "Winit": {
+                          "type": "number",
+                          "minimum": 0.06,
+                          "maximum": 2,
+                          "description": "初始转速 [pu]"
+                        }
+                      },
+                      "required": [
+                        "Jtwtg",
+                        "Jtgen",
+                        "Dsh",
+                        "Ksh",
+                        "Winit"
+                      ]
+                    },
+                    "provenance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "source-derived",
+                            "engineering-template",
+                            "user-supplied"
+                          ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "assumptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 0,
+                          "maxItems": 24
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sources",
+                        "assumptions"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kernel",
+                    "params"
+                  ]
+                }
+              ]
+            },
+            "gear": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kernel": {
+                      "const": "fixed-ratio"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "rotorRpm": {
+                          "type": "number",
+                          "minimum": 0.1,
+                          "maximum": 200,
+                          "description": "风轮转速基准 [rpm]"
+                        },
+                        "genRpm": {
+                          "type": "number",
+                          "minimum": 0.1,
+                          "maximum": 10000,
+                          "description": "发电机转速基准 [rpm]"
+                        },
+                        "etaB": {
+                          "type": "number",
+                          "minimum": 0.5,
+                          "maximum": 1,
+                          "description": "传动效率 []"
+                        }
+                      },
+                      "required": [
+                        "rotorRpm",
+                        "genRpm",
+                        "etaB"
+                      ]
+                    },
+                    "provenance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "source-derived",
+                            "engineering-template",
+                            "user-supplied"
+                          ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "assumptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 0,
+                          "maxItems": 24
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sources",
+                        "assumptions"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kernel",
+                    "params"
+                  ]
+                }
+              ]
+            },
+            "gen": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kernel": {
+                      "const": "dfig"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "etaG": {
+                          "type": "number",
+                          "minimum": 0.5,
+                          "maximum": 1,
+                          "description": "发电机效率 []"
+                        },
+                        "genRadPerRpm": {
+                          "type": "number",
+                          "minimum": 0.1,
+                          "maximum": 0.11,
+                          "description": "机侧转速换算系数 [rad/s/rpm]"
+                        },
+                        "syncRpm": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 10000,
+                          "description": "发电机同步转速 [rpm]"
+                        }
+                      },
+                      "required": [
+                        "etaG",
+                        "genRadPerRpm",
+                        "syncRpm"
+                      ]
+                    },
+                    "provenance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "source-derived",
+                            "engineering-template",
+                            "user-supplied"
+                          ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "assumptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 0,
+                          "maxItems": 24
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sources",
+                        "assumptions"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kernel",
+                    "params"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kernel": {
+                      "const": "pmsg"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "etaG": {
+                          "type": "number",
+                          "minimum": 0.5,
+                          "maximum": 1,
+                          "description": "发电机效率 []"
+                        },
+                        "genRadPerRpm": {
+                          "type": "number",
+                          "minimum": 0.1,
+                          "maximum": 0.11,
+                          "description": "机侧转速换算系数 [rad/s/rpm]"
+                        }
+                      },
+                      "required": [
+                        "etaG",
+                        "genRadPerRpm"
+                      ]
+                    },
+                    "provenance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "source-derived",
+                            "engineering-template",
+                            "user-supplied"
+                          ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "assumptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 0,
+                          "maxItems": 24
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sources",
+                        "assumptions"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kernel",
+                    "params"
+                  ]
+                }
+              ]
+            },
+            "conv": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kernel": {
+                      "const": "torque-lag"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "tauT": {
+                          "type": "number",
+                          "minimum": 0.02,
+                          "maximum": 10,
+                          "description": "转矩响应时间 [s]"
+                        },
+                        "torqueRate": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 1000000000,
+                          "description": "内置转矩指令限速 [N·m/s]"
+                        },
+                        "torqueMax": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 1000000000,
+                          "description": "机侧转矩上限 [N·m]"
+                        },
+                        "etaC": {
+                          "type": "number",
+                          "minimum": 0.5,
+                          "maximum": 1,
+                          "description": "变流器效率 []"
+                        },
+                        "limit": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 30,
+                          "description": "支路容量（0 代表未给定） [MW]"
+                        }
+                      },
+                      "required": [
+                        "tauT",
+                        "torqueRate",
+                        "torqueMax",
+                        "etaC",
+                        "limit"
+                      ]
+                    },
+                    "provenance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "source-derived",
+                            "engineering-template",
+                            "user-supplied"
+                          ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "assumptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 0,
+                          "maxItems": 24
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sources",
+                        "assumptions"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kernel",
+                    "params"
+                  ]
+                }
+              ]
+            },
+            "ctrl": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kernel": {
+                      "const": "ccwe87df-control"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "rated": {
+                          "type": "number",
+                          "minimum": 0.01,
+                          "maximum": 50,
+                          "description": "功率基准 [MW]"
+                        },
+                        "lowRpm": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 10000,
+                          "description": "低速给定 [rpm]"
+                        },
+                        "highRpm": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 10000,
+                          "description": "高速给定 [rpm]"
+                        },
+                        "kopt": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 10000000,
+                          "description": "最优转矩系数 [N·m/(rad/s)²]"
+                        },
+                        "minPitch": {
+                          "type": "number",
+                          "minimum": -10,
+                          "maximum": 20,
+                          "description": "恒功率切换桨距 [°]"
+                        },
+                        "kp": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 10,
+                          "description": "变桨 P 增益 [°/rpm]"
+                        },
+                        "ki": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 10,
+                          "description": "变桨 I 增益 [°/(rpm·s)]"
+                        },
+                        "kd": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 50,
+                          "description": "滤波 D 增益 []"
+                        }
+                      },
+                      "required": [
+                        "rated",
+                        "lowRpm",
+                        "highRpm",
+                        "kopt",
+                        "minPitch",
+                        "kp",
+                        "ki",
+                        "kd"
+                      ]
+                    },
+                    "provenance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "source-derived",
+                            "engineering-template",
+                            "user-supplied"
+                          ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "assumptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 0,
+                          "maxItems": 24
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sources",
+                        "assumptions"
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "pitchGain": {
+                          "type": "array",
+                          "items": {
+                            "type": "array",
+                            "prefixItems": [
+                              {
+                                "type": "number",
+                                "minimum": -40,
+                                "maximum": 130
+                              },
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 2
+                              }
+                            ],
+                            "items": false,
+                            "minItems": 2,
+                            "maxItems": 2
+                          },
+                          "minItems": 2,
+                          "maxItems": 256
+                        }
+                      },
+                      "required": [
+                        "pitchGain"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kernel",
+                    "params",
+                    "data"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kernel": {
+                      "const": "speed-pi"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "rated": {
+                          "type": "number",
+                          "minimum": 0.01,
+                          "maximum": 50,
+                          "description": "功率基准 [MW]"
+                        },
+                        "kp": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 500,
+                          "description": "变桨 P 增益 [°/pu]"
+                        },
+                        "ki": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "变桨 I 增益 [°/(pu·s)]"
+                        },
+                        "optimalCp": {
+                          "type": "number",
+                          "minimum": 0.01,
+                          "maximum": 0.75,
+                          "description": "最佳功率系数 []"
+                        },
+                        "optimalTsr": {
+                          "type": "number",
+                          "minimum": 0.1,
+                          "maximum": 30,
+                          "description": "最佳叶尖速比 []"
+                        }
+                      },
+                      "required": [
+                        "rated",
+                        "kp",
+                        "ki",
+                        "optimalCp",
+                        "optimalTsr"
+                      ]
+                    },
+                    "provenance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "source-derived",
+                            "engineering-template",
+                            "user-supplied"
+                          ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "assumptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 280
+                          },
+                          "minItems": 0,
+                          "maxItems": 24
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sources",
+                        "assumptions"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kernel",
+                    "params"
+                  ]
+                }
+              ]
+            }
+          },
+          "required": [
+            "aero",
+            "pitch",
+            "shaft",
+            "gear",
+            "gen",
+            "conv",
+            "ctrl"
+          ]
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "source-derived",
+                "engineering-template",
+                "user-supplied"
+              ]
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "minItems": 1,
+              "maxItems": 24
+            },
+            "assumptions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "minItems": 0,
+              "maxItems": 24
+            }
+          },
+          "required": [
+            "kind",
+            "sources",
+            "assumptions"
+          ]
+        },
+        "originalWind": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 6
+          },
+          "minItems": 2,
+          "maxItems": 10000
+        },
+        "geometry": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "hubHeightM": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 350
+            }
+          },
+          "required": [
+            "hubHeightM"
+          ]
+        },
+        "control": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "enum": [
+                "builtin",
+                "modbus"
+              ]
+            },
+            "modbus": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "host": {
+                  "type": "string",
+                  "pattern": "^(localhost|(?:25[0-5]|2[0-4]\\d|1\\d{2}|[1-9]?\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d{2}|[1-9]?\\d)){3})$"
+                },
+                "port": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 65535
+                },
+                "unitId": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 255
+                },
+                "staleMs": {
+                  "type": "integer",
+                  "minimum": 50,
+                  "maximum": 60000
+                }
+              },
+              "required": [
+                "host",
+                "port",
+                "unitId",
+                "staleMs"
+              ]
+            }
+          },
+          "required": [
+            "source",
+            "modbus"
+          ]
+        },
+        "wind": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "original",
+                "step",
+                "gust",
+                "ramp",
+                "steady",
+                "noise",
+                "csv",
+                "live"
+              ]
+            },
+            "lo": {
+              "type": "number",
+              "minimum": 2,
+              "maximum": 45
+            },
+            "hi": {
+              "type": "number",
+              "minimum": 2,
+              "maximum": 45
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 6
+              },
+              "minItems": 2,
+              "maxItems": 10000
+            }
+          },
+          "required": [
+            "mode",
+            "lo",
+            "hi",
+            "seed"
+          ]
+        }
+      },
+      "required": [
+        "format",
+        "version",
+        "kind",
+        "model",
+        "name",
+        "type",
+        "numerics",
+        "components",
+        "provenance",
+        "wind"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "const": "windtwin.component"
+        },
+        "version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "component"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,47}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "slot": {
+          "const": "aero"
+        },
+        "component": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kernel": {
+                  "const": "cp-table"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "R": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 250,
+                      "description": "风轮半径 [m]"
+                    },
+                    "rho": {
+                      "type": "number",
+                      "minimum": 0.5,
+                      "maximum": 2,
+                      "description": "空气密度 [kg/m³]"
+                    }
+                  },
+                  "required": [
+                    "R",
+                    "rho"
+                  ]
+                },
+                "provenance": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "source-derived",
+                        "engineering-template",
+                        "user-supplied"
+                      ]
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 1,
+                      "maxItems": 24
+                    },
+                    "assumptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 0,
+                      "maxItems": 24
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "sources",
+                    "assumptions"
+                  ]
+                },
+                "data": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "tsr": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "minItems": 2,
+                      "maxItems": 256
+                    },
+                    "bladeDeg": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -40,
+                        "maximum": 130
+                      },
+                      "minItems": 2,
+                      "maxItems": 121
+                    },
+                    "cp": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "number",
+                          "minimum": -100,
+                          "maximum": 0.8
+                        },
+                        "minItems": 2,
+                        "maxItems": 121
+                      },
+                      "minItems": 2,
+                      "maxItems": 256
+                    }
+                  },
+                  "required": [
+                    "tsr",
+                    "bladeDeg",
+                    "cp"
+                  ]
+                }
+              },
+              "required": [
+                "kernel",
+                "params",
+                "data"
+              ]
+            }
+          ]
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "source-derived",
+                "engineering-template",
+                "user-supplied"
+              ]
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "minItems": 1,
+              "maxItems": 24
+            },
+            "assumptions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "minItems": 0,
+              "maxItems": 24
+            }
+          },
+          "required": [
+            "kind",
+            "sources",
+            "assumptions"
+          ]
+        }
+      },
+      "required": [
+        "format",
+        "version",
+        "kind",
+        "id",
+        "name",
+        "slot",
+        "component",
+        "provenance"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "const": "windtwin.component"
+        },
+        "version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "component"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,47}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "slot": {
+          "const": "pitch"
+        },
+        "component": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kernel": {
+                  "const": "three-pitch-lag"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "tauB": {
+                      "type": "number",
+                      "minimum": 0.02,
+                      "maximum": 10,
+                      "description": "变桨执行时间常数 [s]"
+                    },
+                    "rate": {
+                      "type": "number",
+                      "minimum": 0.1,
+                      "maximum": 50,
+                      "description": "内置指令限速 [°/s]"
+                    }
+                  },
+                  "required": [
+                    "tauB",
+                    "rate"
+                  ]
+                },
+                "provenance": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "source-derived",
+                        "engineering-template",
+                        "user-supplied"
+                      ]
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 1,
+                      "maxItems": 24
+                    },
+                    "assumptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 0,
+                      "maxItems": 24
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "sources",
+                    "assumptions"
+                  ]
+                }
+              },
+              "required": [
+                "kernel",
+                "params"
+              ]
+            }
+          ]
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "source-derived",
+                "engineering-template",
+                "user-supplied"
+              ]
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "minItems": 1,
+              "maxItems": 24
+            },
+            "assumptions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "minItems": 0,
+              "maxItems": 24
+            }
+          },
+          "required": [
+            "kind",
+            "sources",
+            "assumptions"
+          ]
+        }
+      },
+      "required": [
+        "format",
+        "version",
+        "kind",
+        "id",
+        "name",
+        "slot",
+        "component",
+        "provenance"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "const": "windtwin.component"
+        },
+        "version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "component"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,47}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "slot": {
+          "const": "shaft"
+        },
+        "component": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kernel": {
+                  "const": "two-mass"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "Jtwtg": {
+                      "type": "number",
+                      "minimum": 0.00001,
+                      "maximum": 200,
+                      "description": "风轮惯量系数 [s]"
+                    },
+                    "Jtgen": {
+                      "type": "number",
+                      "minimum": 0.00001,
+                      "maximum": 200,
+                      "description": "发电机惯量系数 [s]"
+                    },
+                    "Dsh": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2000,
+                      "description": "轴系阻尼系数 [pu]"
+                    },
+                    "Ksh": {
+                      "type": "number",
+                      "minimum": 0.01,
+                      "maximum": 100000,
+                      "description": "轴系刚度系数 [pu/s]"
+                    },
+                    "Winit": {
+                      "type": "number",
+                      "minimum": 0.06,
+                      "maximum": 2,
+                      "description": "初始转速 [pu]"
+                    }
+                  },
+                  "required": [
+                    "Jtwtg",
+                    "Jtgen",
+                    "Dsh",
+                    "Ksh",
+                    "Winit"
+                  ]
+                },
+                "provenance": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "source-derived",
+                        "engineering-template",
+                        "user-supplied"
+                      ]
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 1,
+                      "maxItems": 24
+                    },
+                    "assumptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 0,
+                      "maxItems": 24
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "sources",
+                    "assumptions"
+                  ]
+                }
+              },
+              "required": [
+                "kernel",
+                "params"
+              ]
+            }
+          ]
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "source-derived",
+                "engineering-template",
+                "user-supplied"
+              ]
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "minItems": 1,
+              "maxItems": 24
+            },
+            "assumptions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "minItems": 0,
+              "maxItems": 24
+            }
+          },
+          "required": [
+            "kind",
+            "sources",
+            "assumptions"
+          ]
+        },
+        "base": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "powerMW": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 50
+            },
+            "rotorRpm": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 200
+            },
+            "genRpm": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "powerMW",
+            "rotorRpm",
+            "genRpm"
+          ]
+        }
+      },
+      "required": [
+        "format",
+        "version",
+        "kind",
+        "id",
+        "name",
+        "slot",
+        "component",
+        "provenance",
+        "base"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "const": "windtwin.component"
+        },
+        "version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "component"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,47}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "slot": {
+          "const": "gear"
+        },
+        "component": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kernel": {
+                  "const": "fixed-ratio"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "rotorRpm": {
+                      "type": "number",
+                      "minimum": 0.1,
+                      "maximum": 200,
+                      "description": "风轮转速基准 [rpm]"
+                    },
+                    "genRpm": {
+                      "type": "number",
+                      "minimum": 0.1,
+                      "maximum": 10000,
+                      "description": "发电机转速基准 [rpm]"
+                    },
+                    "etaB": {
+                      "type": "number",
+                      "minimum": 0.5,
+                      "maximum": 1,
+                      "description": "传动效率 []"
+                    }
+                  },
+                  "required": [
+                    "rotorRpm",
+                    "genRpm",
+                    "etaB"
+                  ]
+                },
+                "provenance": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "source-derived",
+                        "engineering-template",
+                        "user-supplied"
+                      ]
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 1,
+                      "maxItems": 24
+                    },
+                    "assumptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 0,
+                      "maxItems": 24
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "sources",
+                    "assumptions"
+                  ]
+                }
+              },
+              "required": [
+                "kernel",
+                "params"
+              ]
+            }
+          ]
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "source-derived",
+                "engineering-template",
+                "user-supplied"
+              ]
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "minItems": 1,
+              "maxItems": 24
+            },
+            "assumptions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "minItems": 0,
+              "maxItems": 24
+            }
+          },
+          "required": [
+            "kind",
+            "sources",
+            "assumptions"
+          ]
+        }
+      },
+      "required": [
+        "format",
+        "version",
+        "kind",
+        "id",
+        "name",
+        "slot",
+        "component",
+        "provenance"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "const": "windtwin.component"
+        },
+        "version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "component"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,47}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "slot": {
+          "const": "gen"
+        },
+        "component": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kernel": {
+                  "const": "dfig"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "etaG": {
+                      "type": "number",
+                      "minimum": 0.5,
+                      "maximum": 1,
+                      "description": "发电机效率 []"
+                    },
+                    "genRadPerRpm": {
+                      "type": "number",
+                      "minimum": 0.1,
+                      "maximum": 0.11,
+                      "description": "机侧转速换算系数 [rad/s/rpm]"
+                    },
+                    "syncRpm": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 10000,
+                      "description": "发电机同步转速 [rpm]"
+                    }
+                  },
+                  "required": [
+                    "etaG",
+                    "genRadPerRpm",
+                    "syncRpm"
+                  ]
+                },
+                "provenance": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "source-derived",
+                        "engineering-template",
+                        "user-supplied"
+                      ]
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 1,
+                      "maxItems": 24
+                    },
+                    "assumptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 0,
+                      "maxItems": 24
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "sources",
+                    "assumptions"
+                  ]
+                }
+              },
+              "required": [
+                "kernel",
+                "params"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kernel": {
+                  "const": "pmsg"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "etaG": {
+                      "type": "number",
+                      "minimum": 0.5,
+                      "maximum": 1,
+                      "description": "发电机效率 []"
+                    },
+                    "genRadPerRpm": {
+                      "type": "number",
+                      "minimum": 0.1,
+                      "maximum": 0.11,
+                      "description": "机侧转速换算系数 [rad/s/rpm]"
+                    }
+                  },
+                  "required": [
+                    "etaG",
+                    "genRadPerRpm"
+                  ]
+                },
+                "provenance": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "source-derived",
+                        "engineering-template",
+                        "user-supplied"
+                      ]
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 1,
+                      "maxItems": 24
+                    },
+                    "assumptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 0,
+                      "maxItems": 24
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "sources",
+                    "assumptions"
+                  ]
+                }
+              },
+              "required": [
+                "kernel",
+                "params"
+              ]
+            }
+          ]
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "source-derived",
+                "engineering-template",
+                "user-supplied"
+              ]
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "minItems": 1,
+              "maxItems": 24
+            },
+            "assumptions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "minItems": 0,
+              "maxItems": 24
+            }
+          },
+          "required": [
+            "kind",
+            "sources",
+            "assumptions"
+          ]
+        }
+      },
+      "required": [
+        "format",
+        "version",
+        "kind",
+        "id",
+        "name",
+        "slot",
+        "component",
+        "provenance"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "const": "windtwin.component"
+        },
+        "version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "component"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,47}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "slot": {
+          "const": "conv"
+        },
+        "component": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kernel": {
+                  "const": "torque-lag"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "tauT": {
+                      "type": "number",
+                      "minimum": 0.02,
+                      "maximum": 10,
+                      "description": "转矩响应时间 [s]"
+                    },
+                    "torqueRate": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 1000000000,
+                      "description": "内置转矩指令限速 [N·m/s]"
+                    },
+                    "torqueMax": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 1000000000,
+                      "description": "机侧转矩上限 [N·m]"
+                    },
+                    "etaC": {
+                      "type": "number",
+                      "minimum": 0.5,
+                      "maximum": 1,
+                      "description": "变流器效率 []"
+                    },
+                    "limit": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 30,
+                      "description": "支路容量（0 代表未给定） [MW]"
+                    }
+                  },
+                  "required": [
+                    "tauT",
+                    "torqueRate",
+                    "torqueMax",
+                    "etaC",
+                    "limit"
+                  ]
+                },
+                "provenance": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "source-derived",
+                        "engineering-template",
+                        "user-supplied"
+                      ]
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 1,
+                      "maxItems": 24
+                    },
+                    "assumptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 0,
+                      "maxItems": 24
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "sources",
+                    "assumptions"
+                  ]
+                }
+              },
+              "required": [
+                "kernel",
+                "params"
+              ]
+            }
+          ]
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "source-derived",
+                "engineering-template",
+                "user-supplied"
+              ]
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "minItems": 1,
+              "maxItems": 24
+            },
+            "assumptions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "minItems": 0,
+              "maxItems": 24
+            }
+          },
+          "required": [
+            "kind",
+            "sources",
+            "assumptions"
+          ]
+        }
+      },
+      "required": [
+        "format",
+        "version",
+        "kind",
+        "id",
+        "name",
+        "slot",
+        "component",
+        "provenance"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "const": "windtwin.component"
+        },
+        "version": {
+          "const": 2
+        },
+        "kind": {
+          "const": "component"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,47}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "slot": {
+          "const": "ctrl"
+        },
+        "component": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kernel": {
+                  "const": "ccwe87df-control"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "rated": {
+                      "type": "number",
+                      "minimum": 0.01,
+                      "maximum": 50,
+                      "description": "功率基准 [MW]"
+                    },
+                    "lowRpm": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 10000,
+                      "description": "低速给定 [rpm]"
+                    },
+                    "highRpm": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 10000,
+                      "description": "高速给定 [rpm]"
+                    },
+                    "kopt": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10000000,
+                      "description": "最优转矩系数 [N·m/(rad/s)²]"
+                    },
+                    "minPitch": {
+                      "type": "number",
+                      "minimum": -10,
+                      "maximum": 20,
+                      "description": "恒功率切换桨距 [°]"
+                    },
+                    "kp": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10,
+                      "description": "变桨 P 增益 [°/rpm]"
+                    },
+                    "ki": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10,
+                      "description": "变桨 I 增益 [°/(rpm·s)]"
+                    },
+                    "kd": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 50,
+                      "description": "滤波 D 增益 []"
+                    }
+                  },
+                  "required": [
+                    "rated",
+                    "lowRpm",
+                    "highRpm",
+                    "kopt",
+                    "minPitch",
+                    "kp",
+                    "ki",
+                    "kd"
+                  ]
+                },
+                "provenance": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "source-derived",
+                        "engineering-template",
+                        "user-supplied"
+                      ]
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 1,
+                      "maxItems": 24
+                    },
+                    "assumptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 0,
+                      "maxItems": 24
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "sources",
+                    "assumptions"
+                  ]
+                },
+                "data": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "pitchGain": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "number",
+                            "minimum": -40,
+                            "maximum": 130
+                          },
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 2
+                          }
+                        ],
+                        "items": false,
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "minItems": 2,
+                      "maxItems": 256
+                    }
+                  },
+                  "required": [
+                    "pitchGain"
+                  ]
+                }
+              },
+              "required": [
+                "kernel",
+                "params",
+                "data"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kernel": {
+                  "const": "speed-pi"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "rated": {
+                      "type": "number",
+                      "minimum": 0.01,
+                      "maximum": 50,
+                      "description": "功率基准 [MW]"
+                    },
+                    "kp": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 500,
+                      "description": "变桨 P 增益 [°/pu]"
+                    },
+                    "ki": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100,
+                      "description": "变桨 I 增益 [°/(pu·s)]"
+                    },
+                    "optimalCp": {
+                      "type": "number",
+                      "minimum": 0.01,
+                      "maximum": 0.75,
+                      "description": "最佳功率系数 []"
+                    },
+                    "optimalTsr": {
+                      "type": "number",
+                      "minimum": 0.1,
+                      "maximum": 30,
+                      "description": "最佳叶尖速比 []"
+                    }
+                  },
+                  "required": [
+                    "rated",
+                    "kp",
+                    "ki",
+                    "optimalCp",
+                    "optimalTsr"
+                  ]
+                },
+                "provenance": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "source-derived",
+                        "engineering-template",
+                        "user-supplied"
+                      ]
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 1,
+                      "maxItems": 24
+                    },
+                    "assumptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      },
+                      "minItems": 0,
+                      "maxItems": 24
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "sources",
+                    "assumptions"
+                  ]
+                }
+              },
+              "required": [
+                "kernel",
+                "params"
+              ]
+            }
+          ]
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "source-derived",
+                "engineering-template",
+                "user-supplied"
+              ]
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "minItems": 1,
+              "maxItems": 24
+            },
+            "assumptions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "minItems": 0,
+              "maxItems": 24
+            }
+          },
+          "required": [
+            "kind",
+            "sources",
+            "assumptions"
+          ]
+        }
+      },
+      "required": [
+        "format",
+        "version",
+        "kind",
+        "id",
+        "name",
+        "slot",
+        "component",
+        "provenance"
+      ]
+    }
+  ]
+}

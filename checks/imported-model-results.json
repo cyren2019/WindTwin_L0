@@ -1,0 +1,24 @@
+{
+  "imported": "Example-22MS",
+  "seconds": 60,
+  "final_MW": 2.199766349173533,
+  "max_abs_10_vs_2_5_ms": {
+    "rpm": 0.000028553948332898926,
+    "grpm": 0.002985771128919623,
+    "beta1": 0.00002048722625652699,
+    "beta2": 0.00002048722625652699,
+    "beta3": 0.00002048722625652699,
+    "te": 0.00021195989812383687,
+    "p": 0.000011411834042629465
+  },
+  "verified": [
+    "Cp CSV conversion",
+    "SI shaft conversion",
+    "whole model import",
+    "component assembly",
+    "cross-base physical inertia",
+    "v1 conversion",
+    "external three-blade case",
+    "schema parity"
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "models": [
+    {
+      "model": "CCWE87DF",
+      "win64": "PE x86-64",
+      "linux64": "ELF x86-64",
+      "fmpy_schema": "passed",
+      "fmpy_execution": "win32"
+    },
+    {
+      "model": "CCWE87DF_Aero",
+      "win64": "PE x86-64",
+      "linux64": "ELF x86-64",
+      "fmpy_schema": "passed",
+      "fmpy_execution": "win32"
+    },
+    {
+      "model": "CCWE87DF_DFIG",
+      "win64": "PE x86-64",
+      "linux64": "ELF x86-64",
+      "fmpy_schema": "passed",
+      "fmpy_execution": "win32"
+    },
+    {
+      "model": "CCWE87DF_Drivetrain",
+      "win64": "PE x86-64",
+      "linux64": "ELF x86-64",
+      "fmpy_schema": "passed",
+      "fmpy_execution": "win32"
+    },
+    {
+      "model": "CCWE87DF_Pitch",
+      "win64": "PE x86-64",
+      "linux64": "ELF x86-64",
+      "fmpy_schema": "passed",
+      "fmpy_execution": "win32"
+    }
+  ],
+  "parity_steps": 3000,
+  "max_abs_native_vs_js": {
+    "rotor_rpm": 6.750155989720952e-14,
+    "gen_rpm": 9.094947017729282e-12,
+    "beta1_deg": 0.0,
+    "beta2_deg": 0.0,
+    "beta3_deg": 0.0,
+    "torque_nm": 4.547473508864641e-13,
+    "aero_power_w": 2.3283064365386963e-09,
+    "estimated_stator_w": 3.4924596548080444e-10,
+    "estimated_branch_w": 5.238689482212067e-09,
+    "total_power_w": 5.3551048040390015e-09,
+    "shaft_torque_nm": 6.775371730327606e-08,
+    "cp": 3.3306690738754696e-16,
+    "tsr": 2.842170943040401e-14,
+    "slip": 5.995204332975845e-15
+  }
+}

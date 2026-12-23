@@ -1,0 +1,85 @@
+{
+  "format": "windtwin.plant",
+  "version": 2,
+  "kind": "turbine",
+  "model": "Example-22MS",
+  "name": "导入演示 · 2.2 MW 半直驱",
+  "type": "MS",
+  "numerics": {
+    "solver": "ode3",
+    "step_s": 0.01,
+    "initialization": "equilibrium"
+  },
+  "components": {
+    "aero": {
+      "kernel": "cp-table",
+      "params": {
+        "R": 50,
+        "rho": 1.225
+      }
+    },
+    "pitch": {
+      "kernel": "three-pitch-lag",
+      "params": {
+        "tauB": 0.25,
+        "rate": 8
+      }
+    },
+    "shaft": {
+      "kernel": "two-mass"
+    },
+    "gear": {
+      "kernel": "fixed-ratio",
+      "params": {
+        "rotorRpm": 17,
+        "genRpm": 595,
+        "etaB": 0.985
+      }
+    },
+    "gen": {
+      "kernel": "pmsg",
+      "params": {
+        "etaG": 0.97,
+        "genRadPerRpm": 0.10471975511965977
+      }
+    },
+    "conv": {
+      "kernel": "torque-lag",
+      "params": {
+        "tauT": 0.06,
+        "torqueRate": 1100000,
+        "torqueMax": 55000,
+        "etaC": 0.98,
+        "limit": 2.5
+      }
+    },
+    "ctrl": {
+      "kernel": "speed-pi",
+      "params": {
+        "rated": 2.2,
+        "kp": 55,
+        "ki": 14,
+        "optimalCp": 0.47,
+        "optimalTsr": 7.5
+      }
+    }
+  },
+  "wind": {
+    "mode": "step",
+    "lo": 9,
+    "hi": 13,
+    "seed": 42
+  },
+  "provenance": {
+    "kind": "engineering-template",
+    "sources": [
+      "WindTwin 独立合成导入案例"
+    ],
+    "assumptions": [
+      "本案例是虚构机组，用于复验整机转换、部件装配和模型步进。"
+    ]
+  },
+  "geometry": {
+    "hubHeightM": 82
+  }
+}

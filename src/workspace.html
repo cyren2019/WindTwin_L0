@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN" data-host="offline">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WindTwin L0 · 风电机组机理仿真</title>
+<style>
+:root{--ink:#152f40;--muted:#5f7381;--line:#dbe3e8;--teal:#00786e;--pale:#e2f3f0;--paper:#f2f5f7;--mono:Consolas,"SFMono-Regular",monospace}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:14px/1.55 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif}
+button,select,input{font:inherit;color:inherit;background:white;border:1px solid #cdd9df;border-radius:6px;padding:7px 11px;line-height:1.4;min-height:34px;min-width:0}
+button,select{cursor:pointer}button:hover,select:hover{border-color:#38a99c}button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #24b39c;outline-offset:1px}
+button:disabled{opacity:.5;cursor:default}.primary{color:white;background:var(--teal);border-color:var(--teal);font-weight:600}.primary:hover{background:#04665e}h1,h2,h3,p{margin:0}h1{font-size:18px;font-weight:630;letter-spacing:.02em}h2{font-size:15px;font-weight:650}small,.mute{font-size:12px;color:var(--muted)}
+.flex,header,.toolbar,.row,.between,.tools,.bar{display:flex;align-items:center;gap:9px}.between{justify-content:space-between}.fill{flex:1}.wrap{flex-wrap:wrap}.mono{font:13px var(--mono);font-variant-numeric:tabular-nums}
+header{padding:12px clamp(15px,2vw,35px);background:white;border-bottom:1px solid var(--line);gap:13px;flex-wrap:wrap}
+.logo{height:36px;width:36px;background:#103143;border-radius:10px;color:#7de7ce;padding:4px}
+.brand{font-size:21px;font-weight:720;letter-spacing:-.7px}.divider{height:20px;width:1px;background:var(--line);margin:0 4px}.pill,.chip{font-size:11px;color:var(--teal);background:var(--pale);padding:3px 8px;border-radius:4px;font-weight:600;white-space:nowrap}.chip{color:#526979;background:#ecf1f5}
+#mode{font-size:12px;color:var(--muted)}#status{font-weight:600;font-size:13px}#status:before{content:"";display:inline-block;vertical-align:1px;width:8px;height:8px;border-radius:100%;background:#159a77;margin-right:7px}#status.off:before{background:#bf7a15}
+main{max-width:1810px;margin:auto;padding:15px clamp(13px,1.7vw,32px)}
+.toolbar{gap:13px;justify-content:space-between;margin:0 0 13px;flex-wrap:wrap}
+.seg{display:inline-flex;background:#e1e8ed;border-radius:7px;padding:3px;gap:2px}.seg button{border:0;background:transparent;padding:6px 13px;min-height:30px;color:#526573;font-size:13px;font-weight:560;white-space:nowrap}
+.seg button.active{background:white;color:var(--teal);box-shadow:0 1px 3px #20374620;font-weight:650}.tools{gap:6px;flex-wrap:wrap}.tools input{width:64px}.tools #play{min-width:76px}.tools input,.tools button,.tools select{padding:7px 9px;font-size:13px}
+.frame{display:grid;grid-template-columns:218px minmax(0,1fr) 260px;gap:13px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:11px;background:white;overflow:hidden}.bar{justify-content:space-between;padding:14px 15px;border-bottom:1px solid var(--line);min-height:52px}
+.partlist{padding:7px}.part{background:none;border:1px solid transparent;width:100%;display:flex;align-items:center;gap:10px;margin:2px 0;text-align:left;padding:8px 9px;min-height:58px}
+.part b{display:block;font-weight:600;font-size:14px}.part small{display:block;margin-top:1px;font-size:11.5px}.part.active{background:#e9f7f4;border-color:#afdcd4;color:#006e62}.part.active small{color:#257a6e}
+.icon{flex:none;width:32px;height:32px;background:#eef3f5;border-radius:7px;padding:5px;color:#4e6878}.active .icon{background:#ccede6;color:var(--teal)}.part i{margin-left:auto;font:18px Georgia;color:#81939d}
+.variants,.note{padding:14px;border-top:1px solid var(--line)}.variants p,.note p{font-size:12px;line-height:1.8;color:var(--muted);margin-top:6px}.variants button,.sm{font-size:12px;padding:5px 9px;min-height:29px}
+#saved{max-height:145px;overflow:auto}#saved button{display:block;width:100%;text-align:left;margin:6px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.center{display:grid;gap:13px;min-width:0}.center .bar{padding:9px 13px}.center .seg{background:#edf2f4}
+.stage{position:relative;background:radial-gradient(ellipse at 46% 45%,#1f4960,#0b2334 78%);color:#d3ecf1;overflow:hidden}
+#scene{display:block;width:100%;height:clamp(315px,27vw,465px);min-width:0}
+#scene text{font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;pointer-events:none}
+[data-pick]{cursor:pointer;outline:none}[data-pick]:hover .rim,[data-pick].hot .rim,[data-pick]:focus-visible .rim{stroke:#62f3ce;stroke-width:2.5;filter:url(#shine)}
+[data-pick].hot .lbl,[data-pick]:hover .lbl{fill:#6df7d3}
+[data-pick].hot .tag,[data-pick]:hover .tag{stroke:#4be5c4;fill:#11473f}
+#caption{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;font-size:12px;background:#0c2636;color:#bed3df;min-height:38px}
+#caption b{color:#81ead6;font-weight:550}#alert{color:#f6ca7c;text-align:right;font-size:11.5px}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.chart{padding:10px 15px 7px;min-width:0}.chart:nth-child(odd){border-right:1px solid var(--line)}.chart:nth-child(-n+2){border-bottom:1px solid var(--line)}.chart .num{font:600 21px var(--mono);letter-spacing:-.5px}.chart .unit{font:12px "Segoe UI",sans-serif;color:var(--muted)}
+.chart label{font-size:13px;display:flex;align-items:center;gap:6px}.swatch{width:8px;height:8px;border-radius:2px;background:var(--c)}.chart svg{width:100%;height:69px;display:block;overflow:visible}
+.chart text{font-family:var(--mono);font-size:10px;fill:#738995}
+.right .section{padding:13px 16px 15px;border-bottom:1px solid var(--line)}.kicker{font-size:11px;letter-spacing:.09em;font-weight:640;color:var(--teal);text-transform:uppercase}
+#title{font-size:20px;margin:4px 0}#desc,#hint{font-size:12px;color:var(--muted);line-height:1.7}
+#signals{margin-top:9px}#signals .between{font-size:12px;gap:3px;min-height:30px;border-bottom:1px dotted #e3eaef}#signals .between:last-child{border:0}
+#signals b{font:600 14px var(--mono);color:#153e52}#signals small{font-size:11px}
+#params{margin:11px 0}#params label{display:flex;align-items:center;justify-content:space-between;margin:8px 0;font-size:12px;gap:4px}
+#params input{width:97px;text-align:right;padding:6px;font:14px var(--mono)}#params small{display:block;font-size:11px}
+.right button{font-size:12px;padding:7px 8px}.right .section:last-child{border:0}
+#apply{width:100%;margin-bottom:7px}.link{border:0;color:var(--teal);font-weight:600;padding:3px;background:none;font-size:12px;min-height:25px}footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);padding:11px 2px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#103347;color:white;box-shadow:0 4px 24px #08233330;border-radius:9px;z-index:5;padding:12px 18px;max-width:90vw}
+[hidden]{display:none!important}
+@media(min-width:1600px){.frame{grid-template-columns:246px minmax(0,1fr) 290px}.part{min-height:67px}.chart svg{height:82px}}
+@media(max-width:1220px){.frame{grid-template-columns:189px minmax(0,1fr) 235px;gap:9px}.part{padding:7px 5px;gap:7px}.bar{padding:12px}.right .section{padding:12px}.tools{gap:4px}.seg button{padding:6px 9px}.chart{padding:9px}.brand{font-size:19px}}
+@media(max-width:1030px){.frame{grid-template-columns:minmax(0,1fr) 242px}.left{grid-column:1/-1}.left .bar{min-height:0;border-bottom:0;padding:7px 13px 0}.partlist{display:flex;overflow:auto;gap:5px}.part{min-width:max-content;flex:1;min-height:36px;padding:5px 9px}.part small,.part i{display:none}.part .icon{height:24px;width:24px;padding:2px}.variants{padding:7px 12px}.variants p{display:none}.variants h2{font-size:13px}#saved{display:flex;gap:6px}#saved button{width:auto}.toolbar{gap:8px}.tools select{max-width:126px}.center #scene{height:clamp(250px,36vw,370px)}}
+@media(max-width:750px){header{gap:7px;padding:10px 12px}.logo{width:30px;height:30px}.brand{font-size:17px}h1{font-size:14px}#mode,.divider,.desktop{display:none}.frame{display:flex;flex-direction:column;align-items:stretch}.left,.right,.center{width:100%}.center #scene{height:auto;aspect-ratio:810/425}.center .bar{gap:3px;padding:8px}.center .seg button{font-size:12px;padding:5px 9px}.chart .num{font-size:16px}.chart .unit{font-size:10px}.chart label{font-size:12px}.chart svg{height:57px}.chart .between{gap:2px;flex-wrap:wrap}main{padding:10px}.toolbar{align-items:flex-start}#caption{font-size:11px}.tools .divider{display:none}.chart .swatch{display:none}.right #params input{width:130px}.right .section{padding:15px}.tools #play{min-width:64px}.pill{font-size:10px}#status{font-size:12px}.center .bar .mute{font-size:11px}}
+#assemble{background:#f5f9fb;padding:9px 14px;border-bottom:1px solid var(--line)}
+#assemble .row{flex-wrap:wrap;gap:5px}#assemble select,#assemble button{font-size:12px;min-height:29px;padding:4px 7px}
+#assemble small{display:block;margin-top:5px}#assemble .bad{color:#a84618}
+.noteAction{font-size:12px;margin-top:8px;color:var(--teal);background:#f0f9f7;border-color:#c2e4dc;width:100%}
+.ctrl-source{border-bottom:1px solid #e5edf1;padding-bottom:12px;margin-bottom:12px}
+.ctrl-source>small{display:block;margin-bottom:7px;color:var(--muted)}
+.controller-seg{display:flex;width:100%}
+.controller-seg button{flex:1;justify-content:center;padding:6px 8px;min-height:32px}
+.controller-seg button.active{background:var(--teal);color:white;border-color:var(--teal)}
+.controller-seg button:disabled{background:#edf2f4;color:#81939d}
+.control-note{font-size:11.5px;color:var(--muted);line-height:1.65;margin:8px 0 0}
+.control-warning{font-size:11.5px;color:#a34f15;background:#fff5e9;border:1px solid #f0d1ad;border-radius:6px;padding:7px 8px;margin-top:8px;line-height:1.55}
+.modbus-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 10px}
+#params .modbus-fields label{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:0;font-size:11.5px}
+#params .modbus-fields input{width:100%;text-align:left;font:13px var(--mono);padding:6px 7px}
+.modbus-status{font-size:11.5px;line-height:1.6;border:1px solid #dbe6eb;border-radius:6px;background:#f6f9fa;padding:8px 9px;color:#526979}
+.modbus-status strong{display:block;color:var(--ink);font-size:12px;margin-bottom:2px}
+.modbus-status[data-state="listening"]{border-color:#aedfd2;background:#eef9f6;color:#176d5e}
+.modbus-status[data-state="error"]{border-color:#e7b8a4;background:#fff3ef;color:#9a421d}
+.modbus-status[data-state="starting"]{border-color:#ecd7ad;background:#fff9ec;color:#86611e}
+.draft-note{display:inline-block;margin-top:4px;color:#9a5b14;font-weight:600}
+.unused-params{font-size:11.5px;color:var(--muted);margin-bottom:9px}
+.scale-settings{display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid #e1eaef;font-size:12px;color:#516773}
+.scale-settings input{width:75px;min-height:28px;padding:3px 6px}
+.g-eyebrow{fill:#dbedf5;font-size:15px;font-weight:650;letter-spacing:.04em}
+.g-measure{stroke:#82c5d5;stroke-width:1.2;fill:none}.g-extension{stroke:#4b778a;stroke-width:1;fill:none;stroke-dasharray:3 3}
+.g-dimension{fill:#cfedf4;font-size:12px;font-weight:700}.g-key{fill:#a9c7d7;font-size:12px}.g-number{fill:#e2f5fc;font-size:18px;font-weight:700}
+.fmi-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.fmi-actions button{min-height:28px;padding:4px 7px;font-size:12px}
+.fmi-ports{list-style:none;padding:0;margin:6px 0 0;font:11px/1.6 ui-monospace,monospace;overflow-wrap:anywhere;max-height:160px;overflow:auto}
+#fmi-info p{margin:5px 0;font-size:12px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header>
+<svg class="logo" viewBox="0 0 36 36" aria-hidden="true"><g fill="currentColor"><path id="mark" d="M16 15 L17 5 Q18 -1 20 4 L21 13 L18 16 Z"/><use href="#mark" transform="rotate(120 18 18)"/><use href="#mark" transform="rotate(240 18 18)"/><circle cx="18" cy="18" r="2.6"/></g></svg>
+<span class="brand">WindTwin</span><i class="divider"></i><h1>风电机组机理仿真</h1><span class="pill">L0 研究原型</span><div class="fill"></div>
+<span id="mode"></span><i class="divider"></i><span id="status">初始化</span><span class="mono" id="time">0.00 s</span>
+</header>
+<main>
+<div class="toolbar">
+<div class="seg" id="types"></div>
+<div class="tools">
+<label for="wind" class="mute">输入</label><select id="wind"></select><input type="number" id="lo" min="8" max="18" step=".5" aria-label="起始风速" title="8 至 18 m/s"><span id="arrow">→</span><input type="number" id="hi" min="8" max="18" step=".5" aria-label="目标风速" title="8 至 18 m/s"><small id="units">m/s</small><button id="csv" title="time_s,wind_ms，CCWE87DF 可加 beta1_deg,beta2_deg,beta3_deg,torque_nm">选取 CSV</button>
+</div>
+<div class="tools"><button class="primary" id="play">暂停</button><button id="step" title="暂停并推进 10 ms">单步</button><button id="reset">重跑</button></div>
+</div>
+<div class="frame">
+<aside class="panel left">
+<div class="bar"><h2>模块库</h2><span class="chip" id="count"></span></div>
+<div id="parts" class="partlist"></div>
+<div class="variants"><div class="between"><h2>模型库</h2><button id="import">导入模型</button></div>
+<p id="empty">支持整机与部件 JSON。整机加入机型栏，部件加入模块库并可装配。</p><div id="saved"></div><button class="noteAction" id="slowPitch">试用示例 · 变桨响应变慢</button></div>
+<div class="variants between"><span class="mute">当前算例</span><button id="export">导出整机 JSON</button></div>
+<div class="variants" id="fmi-panel">
+<div class="between"><h2>FMI 模块</h2><button id="fmi-import">导入 FMU</button></div>
+<div class="fmi-actions"><button id="fmi-module">下载基准模块</button><button id="fmi-turbine">下载基准整机</button><button id="fmi-run" hidden>试跑 FMU · 1 s</button></div>
+<div id="fmi-info" aria-live="polite"></div>
+<input id="fmi-file" type="file" accept=".fmu" hidden>
+</div>
+</aside>
+<div class="center">
+<section class="panel">
+<div class="bar"><div id="views" class="seg"><button data-view="scale" class="active">比例外形</button><button data-view="cut">机舱透视</button><button data-view="graph">系统组装</button></div>
+<span class="mute" id="machine"></span></div>
+<div id="scale-settings" class="scale-settings"><label for="hub-m">轮毂高度</label><input id="hub-m" type="number" step=".1" value="70" min="1" max="350" aria-label="轮毂高度（米）"><span>m</span></div>
+<div id="assemble" hidden><div class="row">
+<select id="trans" aria-label="传动方式"><option value="DF">高速增速箱</option><option value="MS">中速增速箱</option><option value="DD">直连无齿轮箱</option></select>
+<select id="motor" aria-label="发电机选型"><option value="DF">双馈感应电机</option><option value="PM">永磁同步电机</option></select>
+<select id="drive" aria-label="变流器选型"><option value="partial">部分功率变流器</option><option value="full">全功率变流器</option></select>
+<button class="primary" id="mount">装配并重跑</button></div><small id="compat"></small></div>
+<div class="stage"><svg id="scene" viewBox="0 0 810 425" role="group" aria-label="机组部件图，可选择子系统"></svg>
+<div id="caption"><span id="story"></span><span id="alert"></span></div>
+</div></section>
+<section class="panel">
+<div class="bar"><h2>状态趋势</h2><span class="mute fill">最近 60 s</span><button id="download" class="link">导出时序 CSV ↓</button></div>
+<div class="charts" id="plots"></div></section>
+</div>
+<aside class="panel right">
+<div class="bar"><h2>部件检查器</h2><span class="pill">在线计算</span></div>
+<div class="section"><div class="kicker" id="class"></div><h2 id="title"></h2><p id="desc"></p><div id="signals"></div></div>
+<div class="section"><div class="between"><h2>模型参数</h2><button class="link" id="restore">恢复默认值</button></div>
+<div id="params"></div><button id="apply" class="primary">应用并重跑</button>
+<div class="flex"><button class="fill" id="save">另存参数集</button><button class="fill" id="moduleOut">导出模块</button></div>
+</div>
+<div class="section"><h2 style="margin-bottom:6px">看懂这次试验</h2><p id="hint"></p></div>
+</aside>
+</div>
+<footer><span id="timing"></span><span id="boundary"></span></footer>
+</main>
+<div role="status" id="toast" hidden></div><input id="files" type="file" hidden>
+<script>/* ENGINE */</script>
+<script>/* VIEW */</script>
+</body></html>

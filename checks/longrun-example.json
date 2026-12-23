@@ -1,0 +1,35 @@
+[
+  {
+    "type": "DF",
+    "mode": "noise",
+    "seed": 42,
+    "startRpm": 11.798601719231671,
+    "simSeconds": 3600,
+    "elapsedSeconds": 0.24725760000000002,
+    "peakRpm": 13.386049270545941,
+    "averageMW": 4.32120955829566,
+    "flaggedOf36000Samples": 0
+  },
+  {
+    "type": "DD",
+    "mode": "noise",
+    "seed": 42,
+    "startRpm": 11.825512073935293,
+    "simSeconds": 3600,
+    "elapsedSeconds": 0.1830818,
+    "peakRpm": 13.428774328020369,
+    "averageMW": 4.352654017735048,
+    "flaggedOf36000Samples": 0
+  },
+  {
+    "type": "MS",
+    "mode": "noise",
+    "seed": 42,
+    "startRpm": 11.79547006131495,
+    "simSeconds": 3600,
+    "elapsedSeconds": 0.1531053,
+    "peakRpm": 13.392000794843057,
+    "averageMW": 4.315138861113578,
+    "flaggedOf36000Samples": 0
+  }
+]

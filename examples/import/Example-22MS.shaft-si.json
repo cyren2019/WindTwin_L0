@@ -1,0 +1,7 @@
+{
+  "rotor_kg_m2": 13000000,
+  "generator_kg_m2": 3500,
+  "low_shaft_stiffness_nm_rad": 600000000,
+  "low_shaft_damping_nms_rad": 3000000,
+  "initial_speed_pu": 0.8
+}

@@ -1,0 +1,61 @@
+{
+  "name": "WindTwin Modbus v1 bench defaults",
+  "protocolVersion": 256,
+  "unitId": 1,
+  "staleMs": 1000,
+  "controlWords": 16,
+  "feedbackWords": 24,
+  "pitchMinDeg": -5,
+  "pitchMaxDeg": 90,
+  "torqueMinNm": 0,
+  "torqueMaxNm": 8988,
+  "commandBits": {
+    "valid": 1,
+    "enable": 2,
+    "knownMask": 3
+  },
+  "acceptedPlcStates": [
+    3
+  ],
+  "acceptedControlModes": [
+    1
+  ],
+  "feedbackBits": {
+    "coherent": 1,
+    "sessionActive": 2,
+    "fresh": 4,
+    "enabled": 8,
+    "commandUsed": 16,
+    "modelRunning": 32,
+    "modelGenerating": 64,
+    "fault": 128
+  },
+  "plcStates": {
+    "INIT": 0,
+    "READY": 1,
+    "GRID_CONNECTED_CLOSED_LOOP": 3,
+    "FAULT": 4
+  },
+  "controlModes": {
+    "CLOSED_LOOP": 1
+  },
+  "faults": {
+    "NONE": 0,
+    "NO_SESSION": 1,
+    "INVALID_COMMAND": 2,
+    "STATE_OR_MODE": 3,
+    "DUPLICATE_SEQUENCE": 4,
+    "SEQUENCE_ORDER": 5,
+    "COMMAND_TIMEOUT": 6,
+    "MODEL_ERROR": 7,
+    "CONFIGURATION_ERROR": 8,
+    "WIND_MODE_CONFLICT": 9,
+    "SEED_RESTORE_FAILED": 10
+  },
+  "simStates": {
+    "INIT": 0,
+    "READY": 1,
+    "RUNNING": 2,
+    "FAULT": 3
+  }
+}

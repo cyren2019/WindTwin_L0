@@ -1,0 +1,19 @@
+{
+  "name": "windtwin-l0",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WindTwin L0 wind turbine mechanism simulation, FMI and Modbus TCP bench",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.cjs",
+    "start:modbus": "node modbus-server.cjs",
+    "build": "node build.cjs",
+    "test": "node checks/control-config.cjs && node checks/verify.cjs && node checks/ccwe87df.cjs && node checks/model-import.cjs && node checks/routes.cjs && node checks/modbus.cjs",
+    "test:modbus": "node checks/modbus.cjs",
+    "models": "node tools/model-tool.cjs"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

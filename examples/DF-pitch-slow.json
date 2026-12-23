@@ -1,0 +1,25 @@
+{
+  "format": "windtwin.component",
+  "version": 2,
+  "kind": "component",
+  "id": "DF-pitch",
+  "name": "示例 · 变桨响应变慢",
+  "slot": "pitch",
+  "component": {
+    "kernel": "three-pitch-lag",
+    "params": {
+      "tauB": 0.6,
+      "rate": 4
+    }
+  },
+  "provenance": {
+    "kind": "engineering-template",
+    "sources": [
+      "WindTwin v1 DF 教学模板"
+    ],
+    "assumptions": [
+      "Cp 表由原解析近似采样。轴系用 1.6 Hz 扭振频率、0.2 阻尼比构造，二者不是厂商数据。",
+      "功率、传动损耗和额定工况用于教学与机理验证，未按真实机组标定。"
+    ]
+  }
+}

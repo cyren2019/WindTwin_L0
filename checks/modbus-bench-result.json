@@ -1,0 +1,61 @@
+{
+  "model": "CCWE87DF",
+  "transport": {
+    "host": "127.0.0.1",
+    "port": 61841,
+    "unitId": 1
+  },
+  "sessionId": 305419896,
+  "durationWallS": 18.027,
+  "pollMs": 50,
+  "commands": {
+    "writes": 360,
+    "usedAcks": 360,
+    "missingAck": 0,
+    "lastSequence": 359
+  },
+  "feedback": {
+    "reads": 361,
+    "usedFlags": 127,
+    "faultResponses": 0
+  },
+  "acknowledgementLatency": {
+    "count": 360,
+    "p50_ms": 45.882,
+    "p99_ms": 64.589,
+    "max_ms": 67.908
+  },
+  "controller": {
+    "targetRpm": 17.5,
+    "kp": 6,
+    "ki": 2,
+    "torqueGain": 2350,
+    "torqueMaxNm": 8036.6,
+    "pitchCommandRangeDeg": 14.205,
+    "pitchActualRangeDeg": 13.82,
+    "torqueCommandRangeNm": 1861.173,
+    "torqueActualRangeNm": 2704.1,
+    "rotorMinRpm": 15.48,
+    "rotorMaxRpm": 19.09,
+    "finalRotorRpm": 17.54,
+    "finalRpmError": 0.04,
+    "finalPitchDeg": [
+      12,
+      12,
+      12
+    ],
+    "finalTorqueNm": 7941,
+    "finalPowerW": 1509094,
+    "finalSimTimeMs": 18020
+  },
+  "checks": {
+    "exactSessionUsedAck": true,
+    "allFeedbackFlagsObserved": true,
+    "noProtocolOrFaultErrors": true,
+    "pitchLoopClosed": true,
+    "torqueLoopClosed": true,
+    "finalSpeedNearTarget": true,
+    "finalPowerPositive": true
+  },
+  "passed": true
+}

@@ -1,0 +1,14 @@
+{
+  "node": "v24.22.2",
+  "platform": "win32",
+  "wall_s": 60.093136900000005,
+  "sim_s": 60.09,
+  "rtf": 0.9999477993634245,
+  "packets": 553,
+  "sampledLagP99_ms": 10.008999999998196,
+  "sampledMaxLag_ms": 10.022300000000541,
+  "lateSteps": 2172,
+  "stepCount": 6009,
+  "maxStepCompute_ms": 5.601800000000367,
+  "avgStepCompute_ms": 0.013281161590926118
+}
