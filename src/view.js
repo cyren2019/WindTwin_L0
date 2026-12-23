@@ -1,6 +1,8 @@
 'use strict';
 const $=id=>document.getElementById(id), items=o=>Object.entries(o),isBackend=document.documentElement.dataset.host==='backend';
 const fmt=(n,i=2)=>Number.isFinite(n)?n.toFixed(i):'—';
+const pad=(n,w=2)=>String(n).padStart(w,'0');
+const wallTime=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+'.'+pad(d.getMilliseconds(),3)};
 const set=(id,x)=>{if($(id))$(id).textContent=x};
 const catalog=new Map(Object.keys(WT.models).map(id=>[id,WT.defaults(id)]));
 let config,chosen='gen',view='scale',hubM=70,last,historyRows=[],library=[],notifier,connected=!isBackend,controlDraft=null;
@@ -363,7 +365,7 @@ function update(p){
   }
   if(!config)return;
   const s=p.s,prev=historyRows.at(-1);
-  if(!prev||prev.t!==s.t)historyRows.push(s);
+  if(!prev||prev.t!==s.t)historyRows.push({...s,wallMs:Date.now()});
   while(historyRows.length&&(historyRows[0].t<s.t-60||historyRows.length>1500))historyRows.shift();
   const stalled=p.inputState==='waiting'||p.inputState==='stale';
   const cmode=effectiveControlMode(config),modbus=cmode==='modbus',offlineExternal=!isBackend&&config.control.source==='modbus';
@@ -493,12 +495,12 @@ $('export').onclick=()=>writeFile('WindTwin_'+WT.modelKey(config)+'.json',
   JSON.stringify(hasScale()?{...config,geometry:{hubHeightM:hubM}}:config,null,2));
 $('download').onclick=()=>{
   const cols='t v rpm grpm beta bref rate tsr cp ta tl te tref pa pm ps pr pc p slip gearLoss genLoss convLoss ekin de load'.split(' ');
-  let head='time_s,wind_ms,rotor_rpm,gen_rpm,beta_deg,betaCmd_deg,pitchRate_deg_s,TSR,Cp,Ta_MNm,Tload_MNm,Te_kNm,Tcmd_kNm,Pa_MW,Pmech_MW,Pstator_MW,PbranchIn_MW,PbranchGrid_MW,Pgrid_MW,slip,PgearLoss_kW,PgenLoss_kW,PconvLoss_kW,Ekin_MJ,dE_MW,capacity_pct';
+  let head='time,time_s,wind_ms,rotor_rpm,gen_rpm,beta_deg,betaCmd_deg,pitchRate_deg_s,TSR,Cp,Ta_MNm,Tload_MNm,Te_kNm,Tcmd_kNm,Pa_MW,Pmech_MW,Pstator_MW,PbranchIn_MW,PbranchGrid_MW,Pgrid_MW,slip,PgearLoss_kW,PgenLoss_kW,PconvLoss_kW,Ekin_MJ,dE_MW,capacity_pct';
   {
     cols.push('beta1','beta2','beta3','bref1','bref2','bref3','seq');
     head+=',beta1_deg,beta2_deg,beta3_deg,beta1Cmd_deg,beta2Cmd_deg,beta3Cmd_deg,input_seq';
   }
-  const csv=[head+',flags',...historyRows.map(s=>cols.map(k=>s[k]===null?'':fmt(s[k],7)).join(',')+','+s.flags.join('|'))].join('\r\n');
+  const csv=[head+',flags',...historyRows.map(s=>wallTime(s.wallMs)+','+cols.map(k=>s[k]===null?'':fmt(s[k],7)).join(',')+','+s.flags.join('|'))].join('\r\n');
   writeFile('WindTwin_'+WT.modelKey(config)+'_60s.csv','\uFEFF'+csv,'text/csv;charset=utf-8');
 };
 $('apply').onclick=()=>tryAction(()=>{
