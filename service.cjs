@@ -124,6 +124,10 @@ async function start(name, options) {
   if (existing) removeMeta(name);
   const port = options.port ?? svc.port;
   const host = svc.host;
+  if (await canConnect(host, port)) {
+    throw Error(`端口 ${host}:${port} 已被其他进程占用（不是由 service.cjs 管理的实例）。` +
+      `请先停止占用该端口的旧 ${svc.script} 进程（例如任务管理器 / kill / 之前打开终端里的 Ctrl+C），再执行 node service.cjs start。`);
+  }
   const args = [path.join(root, svc.script)];
   if (name === 'modbus') {
     args.push('--host', host, '--port', String(port));
@@ -185,6 +189,11 @@ async function status(name) {
   const meta = readMeta(name);
   if (!meta || !alive(meta.pid)) {
     if (meta) removeMeta(name);
+    const occupied = await canConnect(svc.host, svc.port);
+    if (occupied) {
+      console.log(`${svc.label}（${name}）：未由 service.cjs 管理，但端口 ${svc.host}:${svc.port} 被其他进程占用（可能是旧版 ${svc.script}，页面不会自动更新）。请先结束该进程，再 node service.cjs start。`);
+      return true;
+    }
     console.log(`${svc.label}（${name}）：已停止`);
     return false;
   }
