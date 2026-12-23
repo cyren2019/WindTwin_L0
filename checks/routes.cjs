@@ -2,13 +2,16 @@
 // 在内存中直接调用 HTTP 处理器和真实后台线程，不依赖端口或网络服务。
 const {server,worker,host}=require('../server.cjs');
 const {Readable,Writable}=require('node:stream'),assert=require('node:assert/strict'),WT=require('../src/engine.cjs');
-const http=require('node:http');
+const http=require('node:http'),os=require('node:os');
 const useHttp=process.argv.includes('--http');
 const wait=ms=>new Promise(ok=>setTimeout(ok,ms));
-function request(url,data,hostname=host){
+const hostHeader=()=>useHttp?'127.0.0.1:'+server.address().port:host;
+function request(url,data,hostname=hostHeader(),origin){
+  const headers={host:hostname,'content-type':'application/json'};
+  if(origin)headers.origin=origin;
   if(useHttp)return new Promise((ok,bad)=>{
     const req=http.request({hostname:'127.0.0.1',port:server.address().port,path:url,
-      method:data?'POST':'GET',headers:{host:hostname,'content-type':'application/json'}},res=>{
+      method:data?'POST':'GET',headers:headers},res=>{
       let body='';
       res.setEncoding('utf8');
       res.on('data',part=>{
@@ -26,7 +29,7 @@ function request(url,data,hostname=host){
   });
   let status=0,body='';
   const req=Readable.from(data?[JSON.stringify(data)]:[]);
-  Object.assign(req,{url,method:data?'POST':'GET',headers:{host:hostname,'content-type':'application/json'}});
+  Object.assign(req,{url,method:data?'POST':'GET',headers});
   return new Promise((ok,bad)=>{
     const res=new Writable({write(part,encoding,next){
       body+=part.toString();
@@ -46,6 +49,11 @@ async function main(){
   await ready;
   assert.ok((await request('/')).body.includes('data-host="backend"'));
   assert.equal((await request('/state',null,'example.invalid')).status,403);
+  const origin=hostHeader();
+  assert.equal((await request('/state',null,origin,'http://'+origin)).status,200);
+  assert.equal((await request('/state',null,origin,'http://evil.example')).status,403);
+  const lanIp=Object.values(os.networkInterfaces()).flat().find(n=>n&&n.family==='IPv4'&&!n.internal);
+  if(lanIp)assert.equal((await request('/state',null,lanIp.address+':'+origin.split(':').pop())).status,200);
   let first=await request('/stream');assert.equal(first.packet.config.model,'CCWE87DF');
   assert.equal(first.packet.solver,'ode3');
   await wait(350);

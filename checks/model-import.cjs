@@ -37,6 +37,8 @@ const old=read('checks/fixtures/DF-v1.json');
 assert.equal(WT.validate(old).format,WT.format);
 const runReport=tool('probe',example+'.json','--seconds','60');
 assert.equal(runReport.sim_s,60);
+assert.equal(runReport.base.solver,'ode3');
+assert.equal(runReport.reference.solver,'ode45');
 assert.ok(runReport.final.p>0&&runReport.final.p<2.5);
 const ctl=structuredClone(sample);ctl.wind={mode:'csv',lo:9,hi:13,seed:42,rows:[[0,9,0,0,0,13000],[.2,9,3,6,9,21000],[4,9,3,6,9,21000]]};
 const run=new WT.Run(ctl);
@@ -46,5 +48,5 @@ assert.ok(s.beta1<s.beta2&&s.beta2<s.beta3);
 assert.equal(s.tref,21);
 assert.deepEqual(WT.jsonSchema(),read('schemas/windtwin-model-v2.schema.json'));
 console.log(JSON.stringify({imported:sample.model,seconds:runReport.sim_s,final_MW:runReport.final.p,
-  max_abs_10_vs_2_5_ms:runReport.max_abs_10_vs_2_5_ms,verified:['Cp CSV conversion','SI shaft conversion',
+  max_abs_vs_reference:runReport.max_abs_vs_reference,verified:['Cp CSV conversion','SI shaft conversion',
   'whole model import','component assembly','cross-base physical inertia','v1 conversion','external three-blade case','schema parity']},null,2));

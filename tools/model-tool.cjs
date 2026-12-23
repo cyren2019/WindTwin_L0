@@ -79,22 +79,33 @@ function probe(c,seconds){
   if(c.kind==='component')throw Error('请先用 assemble 将部件装配至适配整机，再作探测');
   if(!Number.isFinite(seconds)||seconds<.01||seconds>200)throw Error('探测时间需 0.01～200 秒');
   if(c.wind.mode==='live')throw Error('实时算例需外部数据。用回放或确定性风况验证离线求解。');
-  const runs=[1,4].map(sub=>new WT.Run(c,sub));
-  const steps=Math.round(seconds/WT.dt);
+  const reference=structuredClone(c);
+  reference.numerics={solver:'ode45',step_s:'variable',initialization:c.numerics.initialization,
+    rel_tol:1e-5,abs_tol:1e-7};
+  WT.validate(reference);
+  const baseFrame=Math.round(WT.frameOf(c)*1000),refFrame=Math.round(WT.frameOf(reference)*1000);
+  const gcd=(a,b)=>(b?gcd(b,a%b):a),lcmMs=baseFrame/gcd(baseFrame,refFrame)*refFrame;
+  const durationMs=Math.max(lcmMs,Math.round(seconds*1000/lcmMs)*lcmMs);
+  const base=new WT.Run(c),ref=new WT.Run(reference);
   const keys=['rpm','grpm','beta1','beta2','beta3','te','p'];
   const difference=Object.fromEntries(keys.map(k=>[k,0]));
+  const basePer=lcmMs/baseFrame,refPer=lcmMs/refFrame,blocks=durationMs/lcmMs;
   const start=performance.now();
-  for(let i=0;i<steps;i++){
-    for(const run of runs)run.step();
-    const [a,b]=runs.map(r=>r.read());
+  for(let b=0;b<blocks;b++){
+    for(let i=0;i<basePer;i++)base.step();
+    for(let i=0;i<refPer;i++)ref.step();
+    const a=base.read(),r=ref.read();
     for(const k of keys){
-      if(!Number.isFinite(a[k])||!Number.isFinite(b[k]))throw Error('失效输出 '+k);
-      difference[k]=Math.max(difference[k],Math.abs(a[k]-b[k]));
+      if(!Number.isFinite(a[k])||!Number.isFinite(r[k]))throw Error('失效输出 '+k);
+      difference[k]=Math.max(difference[k],Math.abs(a[k]-r[k]));
     }
   }
-  const output=runs[0].read();
-  return {model:c.model,source_kind:c.provenance.kind,steps,sim_s:output.t,wall_ms:performance.now()-start,
-    max_abs_10_vs_2_5_ms:difference,final:output};
+  const output=base.read();
+  return {model:c.model,source_kind:c.provenance.kind,
+    base:{solver:c.numerics.solver,step_s:c.numerics.step_s,...(c.numerics.rel_tol!==undefined?{rel_tol:c.numerics.rel_tol,abs_tol:c.numerics.abs_tol}:{})},
+    reference:{solver:'ode45',step_s:'variable',rel_tol:reference.numerics.rel_tol,abs_tol:reference.numerics.abs_tol},
+    frames:base.k,sim_s:output.t,wall_ms:performance.now()-start,
+    max_abs_vs_reference:difference,final:output};
 }
 const usage=`node tools/model-tool.cjs <command> [arguments] [--output path]
   list

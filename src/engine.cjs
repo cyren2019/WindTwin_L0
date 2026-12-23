@@ -17,9 +17,8 @@ const WT = (() => {
     throw Error('无法从风况生成输入');
   }
   class Run extends plant.Model{
-    constructor(config,sub=1){
-      format.assert([1,2,4,8].includes(sub),'子步数无效');
-      super(format.normalize(config),sub,breeze);
+    constructor(config){
+      super(format.normalize(config),breeze);
     }
   }
   return {...format,names:format.slots,tags:format.types,models,modes:format.baseModes,validate:format.normalize,

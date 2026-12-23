@@ -33,26 +33,75 @@
           ]
         },
         "numerics": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "solver": {
-              "const": "ode3"
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "solver": {
+                  "enum": [
+                    "ode1",
+                    "ode2",
+                    "ode3",
+                    "ode4"
+                  ]
+                },
+                "step_s": {
+                  "enum": [
+                    0.05,
+                    0.02,
+                    0.01,
+                    0.005,
+                    0.002,
+                    0.001
+                  ]
+                },
+                "initialization": {
+                  "enum": [
+                    "fixed-pu",
+                    "equilibrium"
+                  ]
+                }
+              },
+              "required": [
+                "solver",
+                "step_s",
+                "initialization"
+              ]
             },
-            "step_s": {
-              "const": 0.01
-            },
-            "initialization": {
-              "enum": [
-                "fixed-pu",
-                "equilibrium"
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "solver": {
+                  "const": "ode45"
+                },
+                "step_s": {
+                  "const": "variable"
+                },
+                "initialization": {
+                  "enum": [
+                    "fixed-pu",
+                    "equilibrium"
+                  ]
+                },
+                "rel_tol": {
+                  "type": "number",
+                  "minimum": 1e-9,
+                  "maximum": 0.1
+                },
+                "abs_tol": {
+                  "type": "number",
+                  "minimum": 1e-12,
+                  "maximum": 0.1
+                }
+              },
+              "required": [
+                "solver",
+                "step_s",
+                "initialization"
               ]
             }
-          },
-          "required": [
-            "solver",
-            "step_s",
-            "initialization"
           ]
         },
         "components": {

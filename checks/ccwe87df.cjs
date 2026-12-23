@@ -25,11 +25,14 @@ const i=26,j=11;
 near(model.lookupCp((input.lambda[i]+input.lambda[i+1])/2,(input.beta[j]+input.beta[j+1])/2),
   (input.cp[i][j]+input.cp[i][j+1]+input.cp[i+1][j]+input.cp[i+1][j+1])/4);
 
-const config=WT.defaults('CCWE87DF'),r=new WT.Run(config),h=new WT.Run(config,2),q=new WT.Run(config,4);
+const config=WT.defaults('CCWE87DF'),r=new WT.Run(config);
+const ref=structuredClone(config);
+ref.numerics={solver:'ode45',step_s:'variable',initialization:config.numerics.initialization,rel_tol:1e-4,abs_tol:1e-6};
+const q=new WT.Run(ref);
 const trace=[r.read()],maxAbs={rotor_rpm:0,gen_rpm:0,pitch_deg:0,power_MW:0};
 let minBranch=0,maxBranch=0,minGrid=Infinity,maxGrid=-Infinity;
 for(let k=1;k<=Math.round(input.stop/WT.dt);k++){
-  r.step();h.step();q.step();
+  r.step();q.step();
   const s=r.read(),t=q.read();
   for(const key of ['rpm','grpm','p','beta','beta1','cp','te','ps','pc','de','eshaft']){
     assert.ok(Number.isFinite(s[key]),key);
@@ -74,6 +77,6 @@ const cli=spawnSync(process.execPath,[path.join(__dirname,'../run_ccwe87df.cjs')
 assert.equal(cli.status,0,cli.stderr);
 assert.deepStrictEqual(JSON.parse(cli.stdout).final,x.read());
 console.log(JSON.stringify({model:config.model,duration_s:r.read().t,steps:r.k,cp_nodes:input.lambda.length*input.beta.length,
-  source_wind_records:input.wind.length,max_abs_10_vs_2_5_ms:maxAbs,min_grid_MW:minGrid,max_grid_MW:maxGrid,
-  min_est_branch_MW:minBranch,max_est_branch_MW:maxBranch,half_step_final_rpm:h.read().rpm,
-  checks:['source hashes','Cp table and interpolation','ode3 convergence','signed branch balance','3-blade CSV','browser bundle parity','offline CLI parity']},null,2));
+  source_wind_records:input.wind.length,max_abs_10_vs_ode45:maxAbs,min_grid_MW:minGrid,max_grid_MW:maxGrid,
+  min_est_branch_MW:minBranch,max_est_branch_MW:maxBranch,reference_final_rpm:q.read().rpm,
+  checks:['source hashes','Cp table and interpolation','ode45 reference comparison','signed branch balance','3-blade CSV','browser bundle parity','offline CLI parity']},null,2));

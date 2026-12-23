@@ -36,7 +36,7 @@ class ModbusBridge {
 
   _resume(now) {
     this.clock.live = true;
-    this.clock.epoch = now - this.clock.r.k * this.clock.r.config.numerics.step_s * 1000;
+    this.clock.epoch = now - this.clock.r.k * this.clock.r.frameDt * 1000;
   }
 
   _clearSession() {

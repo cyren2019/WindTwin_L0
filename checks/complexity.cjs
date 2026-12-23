@@ -14,9 +14,16 @@ for(const id of Object.keys(WT.models)){
 }
 
 // 2) Presets produce valid models and round-trip back to the original L1 defaults.
+// L2 uses ode45 so fast DFIG current dynamics run inside the same 10 ms control frame.
+const l2Of=m=>{
+  const base=structuredClone(m);
+  if(base.numerics.solver!=='ode45')base.numerics={solver:'ode45',step_s:'variable',
+    initialization:base.numerics.initialization,rel_tol:1e-4,abs_tol:1e-6};
+  return WT.applyLevel(base,'L2');
+};
 const results=[];
 for(const id of ['DF','MS','DD']){
-  const l1=WT.defaults(id), l0=WT.applyLevel(l1,'L0'), l2=WT.applyLevel(l1,'L2');
+  const l1=WT.defaults(id), l0=WT.applyLevel(l1,'L0'), l2=l2Of(l1);
   assert.equal(WT.levelOf(l0),'L0');
   assert.equal(WT.levelOf(l2),'L2');
   assert.equal(l0.components.shaft.kernel,'one-mass');
@@ -35,7 +42,7 @@ const wind={mode:'steady',lo:9,hi:12,seed:42};
 for(const id of ['DF','MS','DD']){
   const readings={};
   for(const lv of ['L0','L1','L2']){
-    const c=structuredClone(WT.applyLevel(WT.defaults(id),lv));
+    const c=structuredClone(lv==='L2'?l2Of(WT.defaults(id)):WT.applyLevel(WT.defaults(id),lv));
     c.wind=wind;
     const r=new WT.Run(c);
     for(let k=0;k<800;k++)r.step();
@@ -77,7 +84,7 @@ for(const id of ['DF','MS','DD']){
 
 // 5) Three-mass retains two elastic stages and stores energy in both.
 {
-  const c=structuredClone(WT.applyLevel(WT.defaults('DF'),'L2'));c.wind=wind;
+  const c=structuredClone(l2Of(WT.defaults('DF')));c.wind=wind;
   const r=new WT.Run(c);
   for(let k=0;k<800;k++)r.step();
   const s=r.read();
@@ -91,7 +98,7 @@ for(const id of ['DF','MS','DD']){
 // 6) DC-link energy balance over a window: ΔE equals net converter power (chopper inactive).
 {
   for(const id of ['DF','MS','DD']){
-    const c=structuredClone(WT.applyLevel(WT.defaults(id),'L2'));c.wind=wind;
+    const c=structuredClone(l2Of(WT.defaults(id)));c.wind=wind;
     const r=new WT.Run(c),p=WT.parameters(c);
     for(let k=0;k<200;k++)r.step(); // settle
     const s0=r.read();
@@ -133,7 +140,8 @@ for(const id of ['DF','MS','DD']){
   const l2=WT.applyLevel(WT.defaults('MS'),'L2');
   assert.throws(()=>WT.setKernel(l2,'conv','torque-lag'),/DC|dq|直流母线/i);
   assert.throws(()=>WT.setKernel(l2,'shaft','two-mass'),/行星级|三质量/);
-  const l0mix=WT.setKernel(WT.setKernel(WT.defaults('DF'),'conv','dc-link'),'gen','dfig-dq');
+  const l0base=structuredClone(WT.defaults('DF'));l0base.numerics.step_s=.002;
+  const l0mix=WT.setKernel(WT.setKernel(l0base,'conv','dc-link'),'gen','dfig-dq');
   assert.equal(l0mix.components.shaft.kernel,'two-mass');
   const r=new WT.Run({...l0mix,wind});for(let k=0;k<50;k++)r.step();
   assert.ok(Number.isFinite(r.read().p));

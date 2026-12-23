@@ -4,21 +4,21 @@
   "steps": 20000,
   "cp_nodes": 11041,
   "source_wind_records": 9000,
-  "max_abs_10_vs_2_5_ms": {
-    "rotor_rpm": 0.00032023326830810106,
-    "gen_rpm": 0.04964191704971199,
-    "pitch_deg": 0.0018084519568777324,
-    "power_MW": 0.000024828192105808
+  "max_abs_10_vs_ode45": {
+    "rotor_rpm": 0.00032481255487937233,
+    "gen_rpm": 0.05038531880040864,
+    "pitch_deg": 0.0018431458658163535,
+    "power_MW": 0.00002519116539057009
   },
   "min_grid_MW": 0.000019595560051692513,
   "max_grid_MW": 1.5910313054465395,
-  "min_est_branch_MW": -0.023456747392049282,
-  "max_est_branch_MW": 0.3245170834738531,
-  "half_step_final_rpm": 17.64371442098517,
+  "min_est_branch_MW": -0.023456747392049292,
+  "max_est_branch_MW": 0.3245170834738533,
+  "reference_final_rpm": 17.643714449924982,
   "checks": [
     "source hashes",
     "Cp table and interpolation",
-    "ode3 convergence",
+    "ode45 reference comparison",
     "signed branch balance",
     "3-blade CSV",
     "browser bundle parity",

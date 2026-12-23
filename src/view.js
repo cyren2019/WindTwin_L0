@@ -278,6 +278,24 @@ function renderKernelChoice(){
   sel.innerHTML=keys.map(k=>{const [name,lv]=info[k];return `<option value="${k}" ${k===cur?'selected':''}>${name} · ${lv}</option>`}).join('');
   sel.title='切换当前部件的模型复杂度；装配后重新校验并重跑';
 }
+function renderSolverControls(){
+  const ss=$('solver-select'),ts=$('step-select'),box=$('solver-choice');
+  if(!ss||!ts||!config)return;
+  const info=WT.solverInfo||{};
+  ss.innerHTML=(WT.solvers||['ode3']).map(s=>`<option value="${s}" ${s===config.numerics.solver?'selected':''}>${info[s]?.label||s}</option>`).join('');
+  ss.title='数值积分求解器；切换后重新校验并重跑';
+  if(config.numerics.solver==='ode45'){
+    ts.innerHTML='<option value="variable" selected>可变步长 · ode45</option>';ts.disabled=true;
+    box.hidden=false;
+    $('rel-tol').value=config.numerics.rel_tol;
+    $('abs-tol').value=config.numerics.abs_tol;
+  }else{
+    ts.disabled=false;
+    ts.innerHTML=WT.stepOptions.map(s=>`<option value="${s}" ${s===config.numerics.step_s?'selected':''}>${+(s*1000).toPrecision(6)} ms</option>`).join('');
+    box.hidden=true;
+  }
+  ts.title='固定步长同时决定积分、控制更新、输出与调度节拍；修改后重跑';
+}
 function selectPart(k){
   chosen=k;
   document.querySelectorAll('[data-pick]').forEach(g=>g.classList.toggle('hot',g.dataset.pick===k));
@@ -389,6 +407,7 @@ function renderConfig(){
   set('machine',config.name+' · 仿真基准 '+config.components.ctrl.params.rated+' MW');set('count',list.length+' 个在用');
   const lv=WT.levelOf(config);
   for(const b of $('levels')?.children??[])b.classList.toggle('active',b.dataset.level===lv);
+  renderSolverControls();
   $('parts').innerHTML=list.map(([k,v])=>{const ki=WT.kernelInfo?.[k]?.[config.components[k].kernel];return `<button class="part" data-part="${k}" title="${ki?ki[0]+' · '+ki[1]:''}">${icon(k)}<span><b>${v}</b><small>${specs()[k][0]}${ki?' · '+ki[1]:''}</small></span><i>›</i></button>`}).join('');
   $('parts').querySelectorAll('button').forEach(b=>b.onclick=()=>selectPart(b.dataset.part));
   const brief={step:'第 5 秒风速阶跃',ramp:'第 5–25 秒匀速变化',gust:'第 5–17 秒单次阵风',noise:'有色随机风 · 种子 '+w.seed,steady:'恒定风',csv:'CSV 回放 · 风速插值、指令保持',
@@ -428,7 +447,10 @@ function update(p){
   set('play',modbus?'PLC 控制':p.live?'Ⅱ 暂停':'▶ 运行');
   const mbAlert=modbus&&md?.state==='error'?md.error:modbus&&md?.fault>1?'Modbus 故障 '+md.fault+' · '+(faultNames[md.fault]??'未知'):'';
   set('alert',p.error||mbAlert||s.flags.join(' · ')||(p.lag>60&&!stalled?'仿真落后 '+Math.round(p.lag)+' ms':''));
-  set('timing',p.solver+'  ·  步长 '+p.stepMs+' ms  ·  步均耗时 '+fmt(p.mean,3)+' ms  ·  最大步进延迟 '+fmt(p.finishPeak,2)+' ms  ·  超期 '+p.late+' 步');
+  const stepLabel=p.variable?'可变步长':'步长 '+fmt(p.stepMs,0)+' ms';
+  set('timing',p.solver+'  ·  '+stepLabel+'  ·  计算耗时 均/最大/最小 '+fmt(p.mean,3)+'/'+fmt(p.peak,3)+'/'+fmt(p.min,3)+' ms'+
+    (p.endFrames>0?'  ·  端到端 均/最大/最小 '+fmt(p.endMean,2)+'/'+fmt(p.endMax,2)+'/'+fmt(p.endMin,2)+' ms  ·  超限 '+p.late+' 次  ·  抖动 '+fmt(p.jitter,2)+' ms':
+      '  ·  非实时（仅统计计算耗时）'));
   if(p.commandError)tip(p.commandError);
   if(chosen==='ctrl')updateModbusStatus();
   drawScene(s);signalValues(s);drawPlots(s);
@@ -531,6 +553,28 @@ $('kernel-select').onchange=e=>{
   if(!config)return;
   try{cmd('load',WT.setKernel(config,chosen,e.target.value));}
   catch(err){tip(err.message);selectPart(chosen)}
+};
+function applyNumerics(numerics){
+  if(!config)return;
+  try{cmd('load',{...config,numerics});}
+  catch(err){tip(err.message);renderConfig()}
+}
+$('solver-select').onchange=e=>{
+  if(!config)return;
+  const solo=e.target.value,n=config.numerics;
+  applyNumerics(solo==='ode45'
+    ?{solver:'ode45',step_s:'variable',initialization:n.initialization,rel_tol:n.rel_tol??1e-4,abs_tol:n.abs_tol??1e-6}
+    :{solver:solo,step_s:typeof n.step_s==='number'?n.step_s:0.01,initialization:n.initialization});
+};
+$('step-select').onchange=e=>{
+  if(!config)return;const n=config.numerics;
+  applyNumerics(e.target.value==='variable'
+    ?{solver:'ode45',step_s:'variable',initialization:n.initialization,rel_tol:n.rel_tol??1e-4,abs_tol:n.abs_tol??1e-6}
+    :{...n,step_s:Number(e.target.value)});
+};
+for(const id of ['rel-tol','abs-tol'])$(id).onchange=()=>{
+  if(!config)return;
+  applyNumerics({...config.numerics,[id==='rel-tol'?'rel_tol':'abs_tol']:$(id).valueAsNumber});
 };
 $('hub-m').onchange=()=>{
   try{

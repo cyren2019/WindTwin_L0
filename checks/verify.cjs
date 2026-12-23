@@ -8,7 +8,9 @@ for(const id of Object.keys(WT.models))for(const mode of ['steady','step','gust'
   c.wind={mode,lo:8,hi:14,seed:42};
   if(mode==='csv')c.wind.rows=[[0,8],[5,9],[17,15],[28,10],[42,8]];
   const p=WT.parameters(c);
-  const r=new WT.Run(c),q=new WT.Run(c,4);
+  const ref=structuredClone(c);
+  ref.numerics={solver:'ode45',step_s:'variable',initialization:c.numerics.initialization,rel_tol:1e-4,abs_tol:1e-6};
+  const r=new WT.Run(c),q=new WT.Run(ref);
   assert.equal(r.config.format,WT.format);
   let maxSpeed=0,dSpeed=0,dPower=0;
   for(let k=0;k<=6000;k++){

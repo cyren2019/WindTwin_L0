@@ -75,6 +75,10 @@ main{max-width:1810px;margin:auto;padding:15px clamp(13px,1.7vw,32px)}
 .unused-params{font-size:11.5px;color:var(--muted);margin-bottom:9px}
 .kernel-choice{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 11px;font-size:12px;color:var(--muted)}
 .kernel-choice select{flex:1;min-height:30px;padding:4px 6px;font-size:12px}
+#solver-select,#step-select{min-height:30px;padding:4px 6px;font-size:12px}
+.solver-choice{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 8px;align-items:center;margin:0 0 11px;font-size:12px;color:var(--muted)}
+.solver-choice input{min-height:28px;padding:3px 6px;font-size:12px;width:100%}
+.solver-choice small{grid-column:1/-1}
 .scale-settings{display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid #e1eaef;font-size:12px;color:#516773}
 .scale-settings input{width:75px;min-height:28px;padding:3px 6px}
 .g-eyebrow{fill:#dbedf5;font-size:15px;font-weight:650;letter-spacing:.04em}
@@ -97,7 +101,7 @@ main{max-width:1810px;margin:auto;padding:15px clamp(13px,1.7vw,32px)}
 <div class="tools">
 <label for="wind" class="mute">输入</label><select id="wind"></select><input type="number" id="lo" min="8" max="18" step=".5" aria-label="起始风速" title="8 至 18 m/s"><span id="arrow">→</span><input type="number" id="hi" min="8" max="18" step=".5" aria-label="目标风速" title="8 至 18 m/s"><small id="units">m/s</small><button id="csv" title="time_s,wind_ms，CCWE87DF 可加 beta1_deg,beta2_deg,beta3_deg,torque_nm">选取 CSV</button>
 </div>
-<div class="tools"><button class="primary" id="play">暂停</button><button id="step" title="暂停并推进 10 ms">单步</button><button id="reset">重跑</button></div>
+<div class="tools"><button class="primary" id="play">暂停</button><button id="step" title="暂停并推进一帧">单步</button><button id="reset">重跑</button></div>
 </div>
 <div class="frame">
 <aside class="panel left">
@@ -117,6 +121,7 @@ main{max-width:1810px;margin:auto;padding:15px clamp(13px,1.7vw,32px)}
 <section class="panel">
 <div class="bar"><div id="views" class="seg"><button data-view="scale" class="active">比例外形</button><button data-view="cut">机舱透视</button><button data-view="graph">系统组装</button></div>
 <div id="levels" class="seg" aria-label="整机复杂度预设" title="L0 单质量 / L1 默认 / L2 多域动态"><button data-level="L0" title="L0 代数/查表">L0</button><button data-level="L1" class="active" title="L1 低阶集中参数">L1</button><button data-level="L2" title="L2 多域动态耦合">L2</button></div>
+<select id="solver-select" aria-label="求解器" title="数值积分求解器"></select><select id="step-select" aria-label="步长" title="仿真步长"></select>
 <span class="mute" id="machine"></span></div>
 <div id="scale-settings" class="scale-settings"><label for="hub-m">轮毂高度</label><input id="hub-m" type="number" step=".1" value="70" min="1" max="350" aria-label="轮毂高度（米）"><span>m</span></div>
 <div id="assemble" hidden><div class="row">
@@ -136,6 +141,11 @@ main{max-width:1810px;margin:auto;padding:15px clamp(13px,1.7vw,32px)}
 <div class="section"><div class="kicker" id="class"></div><h2 id="title"></h2><p id="desc"></p><div id="signals"></div></div>
 <div class="section"><div class="between"><h2>模型参数</h2><button class="link" id="restore">恢复默认值</button></div>
 <div id="kernel-choice" class="kernel-choice" hidden><label for="kernel-select">模型内核</label><select id="kernel-select"></select></div>
+<div id="solver-choice" class="solver-choice" hidden>
+<label for="rel-tol">相对容差</label><input id="rel-tol" type="number" step="any" min="1e-9" max=".1" aria-label="相对容差">
+<label for="abs-tol">绝对容差</label><input id="abs-tol" type="number" step="any" min="1e-12" max=".1" aria-label="绝对容差">
+<small>ode45 每个 10 ms 帧内自适应积分；修改后重跑。</small>
+</div>
 <div id="params"></div><button id="apply" class="primary">应用并重跑</button>
 <div class="flex"><button class="fill" id="save">另存参数集</button><button class="fill" id="moduleOut">导出模块</button></div>
 </div>

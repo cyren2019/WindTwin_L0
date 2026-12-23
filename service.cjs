@@ -14,7 +14,18 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const net = require('node:net');
+const os = require('node:os');
 const {spawn} = require('node:child_process');
+
+function lanUrls(port) {
+  const list = [];
+  for (const entries of Object.values(os.networkInterfaces())) {
+    for (const n of entries || []) {
+      if (n.family === 'IPv4' && !n.internal) list.push(`http://${n.address}:${port}/`);
+    }
+  }
+  return [...new Set(list)];
+}
 
 const root = __dirname;
 const stateDir = path.join(root, '.run');
@@ -157,7 +168,11 @@ async function start(name, options) {
     throw Error(`${svc.label} 启动失败（端口 ${host}:${port} 未就绪）。\n${out ? '日志：\n' + out : '查看日志：' + log}`);
   }
   console.log(`${svc.label}（${name}）已启动，PID ${child.pid}，地址 ${name === 'modbus' ? 'tcp://' : 'http://'}${host}:${port}${name === 'modbus' ? '' : '/'}，日志 ${log}`);
-  if (name === 'server') console.log(`停止：node service.cjs stop`);
+  if (name === 'server') {
+    const lan = lanUrls(port);
+    if (lan.length) console.log(`局域网访问：${lan.join('  ')}`);
+    console.log(`停止：node service.cjs stop`);
+  }
 }
 
 async function stop(name) {
@@ -201,6 +216,10 @@ async function status(name) {
   const started = Date.parse(meta.startedAt);
   const up = Number.isFinite(started) ? Math.max(0, Math.round((Date.now() - started) / 1000)) : 0;
   console.log(`${svc.label}（${name}）：运行中 · PID ${meta.pid} · ${meta.host}:${meta.port} · ${reachable ? '端口可连接' : '端口未响应'} · 已运行 ${up}s${meta.log ? ' · 日志 ' + meta.log : ''}`);
+  if (name === 'server' && reachable) {
+    const lan = lanUrls(meta.port);
+    if (lan.length) console.log(`局域网访问：${lan.join('  ')}`);
+  }
   return reachable;
 }
 
@@ -208,7 +227,7 @@ async function main() {
   const {command, nameArg, port, extra} = parseArgs(process.argv.slice(2));
   if (!['start', 'stop', 'restart', 'status'].includes(command)) {
     console.log('用法：node service.cjs <start|stop|restart|status> [server|modbus] [--port N] [-- extra args]');
-    console.log('  server（默认）：在线服务 server.cjs，默认 127.0.0.1:8877');
+    console.log('  server（默认）：在线服务 server.cjs，默认监听 0.0.0.0:8877（本机与局域网均可访问）');
     console.log('  modbus：独立 Modbus 台架 modbus-server.cjs，默认 127.0.0.1:1502');
     process.exit(command ? 1 : 0);
   }

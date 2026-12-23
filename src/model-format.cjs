@@ -3,6 +3,16 @@ const WindTwinFormat = (basis => {
   const format='windtwin.plant';
   const componentFormat='windtwin.component';
   const dt=.01, rad=Math.PI/30;
+  const fixedSolvers=['ode1','ode2','ode3','ode4'];
+  const stepOptions=[.05,.02,.01,.005,.002,.001];
+  const solverInfo={
+    ode1:{label:'ode1 · 欧拉',name:'欧拉法',order:1,stability:.25,adaptive:false},
+    ode2:{label:'ode2 · Heun',name:'Heun 法',order:2,stability:.6,adaptive:false},
+    ode3:{label:'ode3 · Bogacki–Shampine',name:'Bogacki–Shampine 法',order:3,stability:.8,adaptive:false},
+    ode4:{label:'ode4 · RK4',name:'经典四阶龙格—库塔',order:4,stability:1,adaptive:false},
+    ode45:{label:'ode45 · 自适应',name:'Dormand–Prince 5(4)',order:5,stability:null,adaptive:true},
+  };
+  const solvers=Object.keys(solverInfo);
   const types={DF:'高速双馈',DD:'永磁直驱',MS:'永磁半直驱'};
   const slots={aero:'风轮气动',pitch:'变桨执行器',shaft:'传动链',gear:'速比/齿轮箱',gen:'发电机',conv:'变流器',ctrl:'主控策略'};
   const tags={
@@ -162,12 +172,30 @@ const WindTwinFormat = (basis => {
       if(cols===6)inputFrame({seq:i,wind_ms:r[1],pitch_deg:r.slice(2,5),torque_nm:r[5]});
     });
   }
+  function checkNumerics(n) {
+    assert(record(n),'numerics 需要求解器、步长和初始状态');
+    assert(Object.hasOwn(solverInfo,n.solver),'求解器只支持 '+solvers.join('、'));
+    const adaptive=solverInfo[n.solver].adaptive;
+    assert(exact(n,['solver','step_s','initialization'],adaptive?['solver','step_s','initialization','rel_tol','abs_tol']:
+      ['solver','step_s','initialization']),adaptive?
+      'ode45 需要 solver、step_s="variable"、initialization 及可选 rel_tol/abs_tol':'固定步长求解器需要 solver、step_s、initialization');
+    assert(['fixed-pu','equilibrium'].includes(n.initialization),'初始状态只支持 fixed-pu 或 equilibrium');
+    if(adaptive){
+      assert(n.step_s==='variable','ode45 必须搭配可变步长 step_s="variable"');
+      if(n.rel_tol!==undefined)assert(inRange(n.rel_tol,1e-9,.1),'相对容差 rel_tol 需为 1e-9～0.1');
+      if(n.abs_tol!==undefined)assert(inRange(n.abs_tol,1e-12,.1),'绝对容差 abs_tol 需为 1e-12～0.1');
+      return {solver:'ode45',step_s:'variable',initialization:n.initialization,
+        rel_tol:n.rel_tol??1e-4,abs_tol:n.abs_tol??1e-6};
+    }
+    assert(stepOptions.includes(n.step_s),'固定步长只支持 '+stepOptions.map(x=>x*1000+' ms').join('、'));
+    return n;
+  }
+  function frameOf(m){return solverInfo[m.numerics.solver].adaptive?dt:m.numerics.step_s}
   function checkModel(m) {
     const needed=['format','version','kind','model','name','type','numerics','components','provenance','wind'];
     assert(exact(m,needed,[...needed,'originalWind','geometry','control'])&&m.format===format&&m.version===2&&m.kind==='turbine'&&
       idOk(m.model)&&label(m.name,70)&&Object.hasOwn(types,m.type),'需要 windtwin.plant v2 整机模型');
-    assert(exact(m.numerics,['solver','step_s','initialization'])&&m.numerics.solver==='ode3'&&m.numerics.step_s===dt&&
-      ['fixed-pu','equilibrium'].includes(m.numerics.initialization),'当前整机支持 ode3、10 ms 及两种已定义的初始状态');
+    const numerics=checkNumerics(m.numerics);
     assert(exact(m.components,Object.keys(slots)),'整机需包含气动、变桨、传动链、速比、发电机、变流、主控七个槽位');
     for(const [k,c] of Object.entries(m.components))component(k,c);
     provenance(m.provenance,'整机');
@@ -180,16 +208,25 @@ const WindTwinFormat = (basis => {
     assert(gearK!=='planetary'||shaftK==='three-mass','行星级齿轮箱需要三质量轴系内核');
     assert(m.type==='DD'?(Math.abs(p.genRpm-p.rotorRpm)<1e-8&&p.etaB===1):p.genRpm>p.rotorRpm,'直驱速比应为 1，齿轮机型需有增速比');
     assert(m.components.ctrl.kernel!=='ccwe87df-control'||isDf,'CCWE87DF 主控内核需要双馈拓扑');
-    // Keep the 10 ms explicit integrator within a conservative bound on the elastic mode.
-    if(shaftK==='two-mass'){
-      const j=1/p.Jtwtg+1/p.Jtgen;
-      assert(dt*Math.sqrt(p.Ksh*j)<=.8&&dt*p.Dsh*j<=.8,'轴系参数过快，当前 10 ms 模型步长不适用');
-    }else if(shaftK==='three-mass'){
-      const k2=gearK==='planetary'?p.stageRatio*p.Kmesh:p.Ksh2;
-      const d2=gearK==='planetary'?p.stageRatio*p.Dmesh:p.Dsh2;
-      const j1=1/p.Jtwtg+1/p.Jtmid,j2=1/p.Jtmid+1/p.Jtgen,step=dt/4;
-      assert(step*Math.sqrt(p.Ksh*j1)<=.8&&step*p.Dsh*j1<=.8&&step*Math.sqrt(k2*j2)<=.8&&step*d2*j2<=.8,
-        '轴系参数过快，当前 10 ms 模型步长不适用');
+    // Fixed-step solvers use solver-specific conservative bounds on the elastic mode.
+    const stability=solverInfo[numerics.solver].stability;
+    if(stability!==null){
+      const h=numerics.step_s,tip=`轴系参数过快：${numerics.solver} 在 ${+(h*1000).toPrecision(6)} ms 步长下超过稳定边界，请减小步长、改用 ode4/ode45 或调整惯量/刚度参数`;
+      if(shaftK==='two-mass'){
+        const j=1/p.Jtwtg+1/p.Jtgen;
+        assert(h*Math.sqrt(p.Ksh*j)<=stability&&h*p.Dsh*j<=stability,tip);
+      }else if(shaftK==='three-mass'){
+        const k2=gearK==='planetary'?p.stageRatio*p.Kmesh:p.Ksh2;
+        const d2=gearK==='planetary'?p.stageRatio*p.Dmesh:p.Dsh2;
+        const j1=1/p.Jtwtg+1/p.Jtmid,j2=1/p.Jtmid+1/p.Jtgen;
+        assert(h*Math.sqrt(p.Ksh*j1)<=stability&&h*p.Dsh*j1<=stability&&
+          h*Math.sqrt(k2*j2)<=stability&&h*d2*j2<=stability,tip);
+      }
+      // DFIG current dynamics are much faster than the shaft mode; keep them explicit-stable too.
+      if(genK==='dfig-dq'){
+        const weBase=p.genRpm*p.genRadPerRpm*p.poles;
+        assert(h*weBase<=stability,`电气参数过快：dfig-dq 在 ${numerics.solver} ${+(h*1000).toPrecision(6)} ms 步长下超过稳定边界，请减小步长或改用 ode45`);
+      }
     }
     if(m.geometry!==undefined)assert(exact(m.geometry,['hubHeightM'])&&inRange(m.geometry.hubHeightM,p.R+1.01,350),'轮毂高度需高于扫掠半径');
     if(m.originalWind!==undefined)rowsOf(m.originalWind,false);
@@ -202,7 +239,7 @@ const WindTwinFormat = (basis => {
       const c=normalizeControl(m.control);
       assert(!(c.source==='modbus'&&dedicatedInput(w)),'外部 Modbus 只能搭配普通风况、原始风序列或两列 CSV');
     }
-    return m;
+    return numerics===m.numerics?m:{...m,numerics};
   }
   function checkPart(x) {
     const needed=['format','version','kind','id','name','slot','component','provenance'];
@@ -335,10 +372,7 @@ const WindTwinFormat = (basis => {
       if(slot==='gen'&&(type==='DF')!==kernel.startsWith('dfig'))throw Error('发电机内核与整机拓扑不符');
       c.components[slot]={...c.components[slot],kernel,params:convKernelParams(c,slot,kernel)};
     }
-    try{return checkModel(c);}catch(e){
-      if(/轴系参数过快/.test(e.message))throw Error(e.message+'；请调整惯量/刚度参数后再切换到该复杂度');
-      throw e;
-    }
+    return checkModel(c);
   }
   function levelOf(m){
     const c=m.components,isDf=m.type==='DF';
@@ -453,7 +487,11 @@ const WindTwinFormat = (basis => {
     });
     const plant=obj({
       format:{const:format},version:{const:2},kind:{const:'turbine'},model:id,name:str(70),type:{enum:Object.keys(types)},
-      numerics:obj({solver:{const:'ode3'},step_s:{const:.01},initialization:{enum:['fixed-pu','equilibrium']}}),
+      numerics:{oneOf:[
+        obj({solver:{enum:fixedSolvers},step_s:{enum:stepOptions},initialization:{enum:['fixed-pu','equilibrium']}}),
+        obj({solver:{const:'ode45'},step_s:{const:'variable'},initialization:{enum:['fixed-pu','equilibrium']},
+          rel_tol:n(1e-9,.1),abs_tol:n(1e-12,.1)},['rel_tol','abs_tol']),
+      ]},
       components:obj(blocks),provenance:p,originalWind:windRows,geometry:obj({hubHeightM:n(1,350)}),
       control:obj({source:{enum:['builtin','modbus']},modbus}),
       wind:obj({mode:{enum:['original',...Object.keys(baseModes)]},lo:n(2,45),hi:n(2,45),
@@ -465,7 +503,7 @@ const WindTwinFormat = (basis => {
     return {$schema:'https://json-schema.org/draft/2020-12/schema',title:'WindTwin model exchange v2',
       description:'Use the WindTwin validator for cross-field, matrix shape, topology and integration checks.',oneOf:[plant,...parts]};
   }
-  return {format,componentFormat,dt,types,slots,ports,kernelInfo,levelLabels,modelKey:m=>m.model??m.type,modesFor,windRange,baseModes,
+  return {format,componentFormat,dt,fixedSolvers,solvers,stepOptions,solverInfo,frameOf,types,slots,ports,kernelInfo,levelLabels,modelKey:m=>m.model??m.type,modesFor,windRange,baseModes,
     assert,versionOf,fieldsFor,flatten,component,checkPart,exportPart,replacePart,editParams,checkModel,normalize,defaults,
     controlDefaults,normalizeControl,withControl,inputFrame,parseCsv,jsonSchema,applyLevel,setKernel,levelOf};
 })(typeof module!=='undefined'?require('./ccwe87df-data.cjs'):CCWE87DF_DATA);

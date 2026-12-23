@@ -1,5 +1,5 @@
 'use strict';
-// 单机研发示例。仅监听回环地址，一个进程共享一个算例，断开页面不会停止仿真。
+// 单机研发示例。默认监听所有 IPv4 网卡，供本机及局域网内其它计算机浏览器访问；一个进程共享一个算例，断开页面不会停止仿真。
 const {Worker,isMainThread,parentPort}=require('node:worker_threads');
 const WT=require('./src/engine.cjs'), LabClock=require('./src/session.cjs');
 if(!isMainThread){
@@ -70,10 +70,50 @@ if(!isMainThread){
   },3);
   emit(true);
 }else{
-  const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+  const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
   const {execFile}=require('node:child_process');
   const page=fs.readFileSync(path.join(__dirname,'WindTwin_L0.html'),'utf8').replace('data-host="offline"','data-host="backend"');
-  const worker=new Worker(__filename),clients=new Set(),host='127.0.0.1',port=Number(process.env.WT_PORT||8877);
+  const worker=new Worker(__filename),clients=new Set(),host='127.0.0.1',
+    listenHost=(process.env.WT_HOST||'0.0.0.0').trim()||'0.0.0.0',
+    port=Number(process.env.WT_PORT||8877);
+  const localHostnames=(()=>{
+    const set=new Set(['127.0.0.1','localhost','0.0.0.0','::','::1','[::1]']);
+    const add=name=>{
+      if(!name)return;
+      name=String(name).trim().toLowerCase().replace(/\.$/,'');
+      if(name)set.add(name);
+      if(name.includes(':')&&!name.startsWith('['))set.add('['+name+']');
+    };
+    const machine=os.hostname().replace(/\.local$/i,'');
+    add(machine);add(machine+'.local');add(machine+'.lan');
+    for(const list of Object.values(os.networkInterfaces()))for(const n of list||[])add(n.address);
+    if(listenHost&&!['0.0.0.0','::'].includes(listenHost))add(listenHost);
+    for(const s of String(process.env.WT_ALLOWED_HOSTS||'').split(','))add(s);
+    return set;
+  })();
+  const lanAddresses=()=>{
+    const list=[];
+    for(const entries of Object.values(os.networkInterfaces()))for(const n of entries||[]){
+      if(n.family==='IPv4'&&!n.internal)list.push(n.address);
+    }
+    return [...new Set(list)];
+  };
+  function sameOriginAllowed(req,expectedPort,allowedHosts){
+    const rawHost=req.headers.host;
+    if(!rawHost)return false;
+    let target,origin;
+    try{
+      target=new URL('http://'+rawHost);
+      if(origin=req.headers.origin){
+        const o=new URL(origin);
+        if(o.protocol!=='http:'||o.host!==target.host)return false;
+      }
+    }catch{return false}
+    const targetPort=target.port?Number(target.port):80;
+    if(targetPort!==Number(expectedPort))return false;
+    const name=target.hostname.toLowerCase().replace(/\.$/,'');
+    return allowedHosts.has(name);
+  }
   let config,snap,nextRequest=0;
   const pendingInputs=new Map();
   const fmiTests=new Map([
@@ -97,7 +137,7 @@ if(!isMainThread){
   });
   const server=http.createServer(async(req,res)=>{
     const end=(status,text,type='text/plain')=>{res.writeHead(status,{'content-type':type+'; charset=utf-8','cache-control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'});res.end(text)};
-    if(req.headers.host!==host+':'+port||(req.headers.origin&&req.headers.origin!=='http://'+host+':'+port))return end(403,'只允许本机同源访问');
+    if(!sameOriginAllowed(req,server.address()?.port||port,localHostnames))return end(403,'仅允许本机或局域网同源访问');
     if(req.method==='GET'&&req.url==='/')return end(200,page,'text/html');
     if(req.method==='GET'&&req.url==='/state')return end(snap?200:503,JSON.stringify({...snap,config}),'application/json');
     if(req.method==='GET'&&req.url==='/stream'){
@@ -147,6 +187,14 @@ if(!isMainThread){
     }
     end(404,'不存在');
   });
-  if(require.main===module)server.listen(port,host,()=>console.log('WindTwin L0  http://'+host+':'+server.address().port+'  |  Ctrl+C 结束'));
+  if(require.main===module)server.listen(port,listenHost,()=>{
+    const actual=server.address().port;
+    console.log('WindTwin L0  http://127.0.0.1:'+actual+'  |  Ctrl+C 结束');
+    if(!['127.0.0.1','::1'].includes(listenHost)){
+      if(listenHost==='0.0.0.0'||listenHost==='::'){
+        for(const ip of lanAddresses())console.log('局域网访问  http://'+ip+':'+actual+'/');
+      }else console.log('监听地址    http://'+listenHost+':'+actual+'/');
+    }
+  });
   else module.exports={server,worker,host:host+':'+port};
 }

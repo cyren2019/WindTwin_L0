@@ -42,13 +42,17 @@ const CCWE87DF = ((data,F) => {
   }
 
   class Model {
-    constructor(config, substeps, makeWind) {
+    constructor(config, makeWind) {
       this.config = structuredClone(config);
       this.p = F.flatten(this.config);
       this.table=this.config.components.aero.data;
       this.isDf=this.config.type==='DF';
       this.controller=this.config.components.ctrl;
-      this.sub = substeps;
+      this.solver=this.config.numerics.solver;
+      this.adaptive=this.solver==='ode45';
+      // Fixed solvers use step_s as the global step; ode45 keeps a 10 ms control/output frame.
+      this.frameDt=this.adaptive?dt:this.config.numerics.step_s;
+      this.ode45H=null;
       this.makeWind = makeWind;
       const {Winit, rated, rotorRpm, genRpm, rho, R} = this.p;
       this.baseWatts = rated * 1e6;
@@ -65,8 +69,6 @@ const CCWE87DF = ((data,F) => {
       this.dq=this.genK.endsWith('-dq');
       this.pmsgDq=this.genK==='pmsg-dq';
       this.dfigDq=this.genK==='dfig-dq';
-      // L2 kernels keep the 10 ms outer step but always run with at least 8 internal substeps.
-      this.sub = (this.threeMass||this.dcLink||this.dq) ? Math.max(substeps,8) : substeps;
       if(this.dq){
         const gp=this.config.components.gen.params;
         this.vPhasePeak=gp.vRated*Math.sqrt(2/3);
@@ -242,7 +244,7 @@ const CCWE87DF = ((data,F) => {
         throw Error('外部指令帧无效');
       }
       this.commandFrame = {seq:frame.sequence, pitch:[...frame.pitchDeg], torque:frame.torqueNm};
-      this.input = this.getInput(this.k * dt);
+      this.input = this.getInput(this.k * this.frameDt);
     }
 
     exportState(resetTime=false) {
@@ -269,14 +271,15 @@ const CCWE87DF = ((data,F) => {
       this.control = structuredClone(state.control);
       this.frame = null;
       this.commandFrame = null;
-      this.input = this.getInput(this.k * dt);
+      this.ode45H = null;
+      this.input = this.getInput(this.k * this.frameDt);
       return this;
     }
 
     commands(input) {
       if (input.pitch) return {...input, torque:Math.min(input.torque, this.p.torqueMax)};
       if (this.controller.kernel==='speed-pi') return this.speedPi(input);
-      const p = this.p, c = this.control, t = this.k * dt;
+      const p = this.p, c = this.control, t = this.k * this.frameDt, dt = this.frameDt;
       const g = this.x[1] * p.genRpm, meanPitch = (this.x[3] + this.x[4] + this.x[5]) / 3;
       const reference = clamp(1130 + 60 * t, 1100, 1830);
       const error = g - reference;
@@ -329,7 +332,7 @@ const CCWE87DF = ((data,F) => {
     }
 
     speedPi(input) {
-      const p=this.p,c=this.control,wr=this.x[0],wg=this.x[1],err=wr-1;
+      const p=this.p,c=this.control,wr=this.x[0],wg=this.x[1],err=wr-1,dt=this.frameDt;
       const pitch=clamp(c.iPitch+p.kp*err,0,90);
       if(!((pitch>=90&&err>0)||(pitch<=0&&err<0)))c.iPitch=clamp(c.iPitch+dt*p.ki*err,0,90);
       c.pitch+=clamp(pitch-c.pitch,-p.rate*dt,p.rate*dt);
@@ -436,16 +439,86 @@ const CCWE87DF = ((data,F) => {
       return d;
     }
 
-    step() {
-      const x = [...this.x], h = dt / this.sub;
-      this.input = this.commands(this.getInput(this.k * dt));
-      for (let j = 0; j < this.sub; j++) {
-        // Simulink ode3 tableau, with the original 10 ms control sample held across substeps.
+    integrateFixed(x, h) {
+      if (this.solver === 'ode3') {
+        // Simulink ode3 tableau; default settings keep the original bit-identical path.
         const a = this.derivative(x, this.input);
         const b = this.derivative(x.map((y, i) => y + h * a[i] / 2), this.input);
         const c = this.derivative(x.map((y, i) => y + h * b[i] * .75), this.input);
         for (let i = 0; i < x.length; i++) x[i] += h * (2 * a[i] + 3 * b[i] + 4 * c[i]) / 9;
+      } else if (this.solver === 'ode1') {
+        const a = this.derivative(x, this.input);
+        for (let i = 0; i < x.length; i++) x[i] += h * a[i];
+      } else if (this.solver === 'ode2') {
+        const a = this.derivative(x, this.input);
+        const b = this.derivative(x.map((y, i) => y + h * a[i]), this.input);
+        for (let i = 0; i < x.length; i++) x[i] += h * (a[i] + b[i]) / 2;
+      } else {
+        const a = this.derivative(x, this.input);
+        const b = this.derivative(x.map((y, i) => y + h * a[i] / 2), this.input);
+        const c = this.derivative(x.map((y, i) => y + h * b[i] / 2), this.input);
+        const d = this.derivative(x.map((y, i) => y + h * c[i]), this.input);
+        for (let i = 0; i < x.length; i++) x[i] += h * (a[i] + 2 * b[i] + 2 * c[i] + d[i]) / 6;
       }
+    }
+
+    integrateAdaptive(x) {
+      // Dormand-Prince 5(4)7M (FSAL) inside one 10 ms control/output frame.
+      const n = x.length, total = this.frameDt, hmin = 1e-6, maxAttempts = 10000;
+      const rel = this.config.numerics.rel_tol, abs = this.config.numerics.abs_tol;
+      let elapsed = 0, attempts = 0;
+      let h = Math.min(this.ode45H ?? total / 10, total);
+      if (!(h > 0) || !Number.isFinite(h)) h = total / 10;
+      let k1 = this.derivative(x, this.input);
+      while (elapsed < total) {
+        if (++attempts > maxAttempts) throw Error('自适应步长无法在当前帧内满足容差');
+        const remaining = total - elapsed;
+        const hh = Math.min(h, remaining);
+        const last = hh >= remaining;
+        const k2 = this.derivative(x.map((y, i) => y + hh * (1 / 5) * k1[i]), this.input);
+        const k3 = this.derivative(x.map((y, i) => y + hh * (3 / 40 * k1[i] + 9 / 40 * k2[i])), this.input);
+        const k4 = this.derivative(x.map((y, i) =>
+          y + hh * (44 / 45 * k1[i] - 56 / 15 * k2[i] + 32 / 9 * k3[i])), this.input);
+        const k5 = this.derivative(x.map((y, i) =>
+          y + hh * (19372 / 6561 * k1[i] - 25360 / 2187 * k2[i] + 64448 / 6561 * k3[i] - 212 / 729 * k4[i])), this.input);
+        const k6 = this.derivative(x.map((y, i) => y + hh * (9017 / 3168 * k1[i] - 355 / 33 * k2[i] +
+          46732 / 5247 * k3[i] + 49 / 176 * k4[i] - 5103 / 18656 * k5[i])), this.input);
+        const y5 = x.map((y, i) => y + hh * (35 / 384 * k1[i] + 500 / 1113 * k3[i] + 125 / 192 * k4[i] -
+          2187 / 6784 * k5[i] + 11 / 84 * k6[i]));
+        const k7 = this.derivative(y5, this.input);
+        const y4 = x.map((y, i) => y + hh * (5179 / 57600 * k1[i] + 7571 / 16695 * k3[i] + 393 / 640 * k4[i] -
+          92097 / 339200 * k5[i] + 187 / 2100 * k6[i] + 1 / 40 * k7[i]));
+        let sq = 0;
+        for (let i = 0; i < n; i++) {
+          const scale = abs + rel * Math.max(Math.abs(x[i]), Math.abs(y5[i]));
+          const e = (y5[i] - y4[i]) / scale;
+          sq += e * e;
+        }
+        const err = Math.sqrt(sq / n);
+        if (err <= 1) {
+          for (let i = 0; i < n; i++) x[i] = y5[i];
+          elapsed += hh;
+          if (last) {
+            this.ode45H = Math.min(total, h);
+            break;
+          }
+          const factor = err === 0 ? 5 : 0.9 * Math.pow(err, -0.2);
+          h = Math.min(total, hh * Math.max(0.2, Math.min(5, factor)));
+          this.ode45H = h;
+          k1 = k7;
+        } else {
+          const factor = Math.max(0.1, Math.min(0.5, 0.9 * Math.pow(err, -0.2)));
+          h = hh * factor;
+          if (h < hmin) throw Error('自适应步长无法在当前帧内满足容差');
+        }
+      }
+    }
+
+    step() {
+      const x = [...this.x];
+      this.input = this.commands(this.getInput(this.k * this.frameDt));
+      if (this.adaptive) this.integrateAdaptive(x);
+      else this.integrateFixed(x, this.frameDt);
       if (!x.every(Number.isFinite) || Math.min(x[0], x[1]) <= .05) {
         throw Error('模型状态超出并网发电区间，请核查时序、风速和指令');
       }
@@ -463,7 +536,7 @@ const CCWE87DF = ((data,F) => {
       this.k++;
       if (this.config.wind.mode === 'noise') {
         this.seed = (Math.imul(1664525, this.seed) + 1013904223) >>> 0;
-        const f = Math.exp(-dt / 1.8);
+        const f = Math.exp(-this.frameDt / 1.8);
         this.z = f * this.z + Math.sqrt(12 * (1 - f * f)) * (this.seed / 4294967296 - .5);
       }
     }
@@ -530,7 +603,7 @@ const CCWE87DF = ((data,F) => {
       if(this.dcLink&&this.x[this.iVdc]>p.VdcMax)flags.push('直流母线过压');
       const te=this.dq?dqObs.torquePu*this.baseWatts/this.genRad/1000:torque/1000;
       const out={
-        t:this.k * dt, v, az, rpm, grpm, w:wr * this.rotorRad, tsr:a.tsr, cp:a.cp,
+        t:this.k * this.frameDt, v, az, rpm, grpm, w:wr * this.rotorRad, tsr:a.tsr, cp:a.cp,
         beta:a.beta, beta1:b1, beta2:b2, beta3:b3,
         bref:(u.pitch[0] + u.pitch[1] + u.pitch[2]) / 3,
         bref1:u.pitch[0], bref2:u.pitch[1], bref3:u.pitch[2], rate,

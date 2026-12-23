@@ -12,7 +12,7 @@
 |---|---|
 | 单文件离线 | 双击 `WindTwin_L0.html`，使用原模型风序列，或选 `CSV 回放` 导入风速及指令 |
 | 命令行离线 | `node run_ccwe87df.cjs --output ccwe87df.csv`，快速完成原模型 200 秒算例 |
-| 本机在线 | 运行 `node server.cjs` 并打开本机页面。后台可连续运行原始风序列或 CSV，也可选择 `在线实时输入` 接收本机数据推送 |
+| 本机/局域网在线 | 运行 `node server.cjs` 并用浏览器打开页面。后台可连续运行原始风序列或 CSV，也可选择 `在线实时输入` 接收数据推送；同一局域网内其它计算机可通过 `http://<本机局域网IP>:8877/` 访问 |
 | 后台启停（多平台） | `node service.cjs start|stop|restart|status`，或 `npm run svc:start` / `svc:stop` / `svc:status`；同时支持管理 `modbus` 台架服务 |
 
 ## 多平台服务启停
@@ -20,7 +20,7 @@
 `service.cjs` 使用 Node.js 管理后台进程，Windows、macOS、Linux 用法一致，PID 和日志保存在 `.run/`：
 
 ```bash
-node service.cjs start              # 后台启动 server.cjs（默认 127.0.0.1:8877）
+node service.cjs start              # 后台启动 server.cjs（默认监听 0.0.0.0:8877）
 node service.cjs status             # 查看 server 与 modbus 状态
 node service.cjs stop               # 停止在线服务
 node service.cjs restart            # 重启
@@ -33,9 +33,11 @@ node service.cjs stop modbus
 
 ## 通用机型模板
 
-四种内置机型默认采用二维 Cp 查表、三叶片独立状态、双质量轴系、发电机与变流器低阶响应和 10 ms ode3。三个通用机型的柔性轴系参数是工程假设，来源随模型描述保存。模型转换技能位于 `skills/windtwin-model-converter`。
+四种内置机型默认采用二维 Cp 查表、三叶片独立状态、双质量轴系、发电机与变流器低阶响应和 `ode3` + 10 ms；可在顶部切换固定求解器（`ode1`/`ode2`/`ode3`/`ode4`）、固定步长（50/20/10/5/2/1 ms）或 `ode45` 自适应步长，默认配置与旧模型保持不变。三个通用机型的柔性轴系参数是工程假设，来源随模型描述保存。模型转换技能位于 `skills/windtwin-model-converter`。
 
 界面顶部提供 **L0 / L1 / L2** 整机复杂度预设，部件检查器的「模型内核」下拉可对传动链、齿轮箱、发电机、变流器单独切换内核：L0 为单质量刚体，L1 为默认两质量功率流模型，L2 包含三质量轴系、齿箱惯量/行星级啮合、DQ 发电机与直流母线变流器。L3（开关级/有限元/器件电热）不在本机框架范围内。内核、参数与组合约束见 [模型格式与导入](模型格式与导入.md)。
+
+顶部 L0/L1/L2 旁另有「求解器」与「步长」下拉：固定步长同时决定积分、控制离散更新、输出、CSV/Modbus 与实时调度节拍，切换后按新配置重新校验并重跑；`ode45` 在 10 ms 控制帧内自适应积分，并在右侧参数区显示相对/绝对容差。页脚与状态报文全程累计计算耗时（平均/最大/最小）、端到端时长（平均/最大/最小）、超限次数与抖动（端到端完成延迟标准差），载入或重置时清零；离线非实时运行只统计计算耗时。细节、稳定边界与验收口径见 [模型格式与导入](模型格式与导入.md) 和 [ADR-0002](docs/adr/0002-selectable-solvers-and-step-sizes.md)。
 
 ## 立即操作
 
@@ -51,13 +53,15 @@ node service.cjs stop modbus
 node server.cjs
 ```
 
-用浏览器打开 [本机仿真界面](http://127.0.0.1:8877/)。右上角应显示“本机后端 · 独立运行”。通过 [当前状态](http://127.0.0.1:8877/state) 查看 JSON。关闭网页 10 秒后重开，仿真时间应继续增加。关闭终端或按 Ctrl+C 停止后台。打开多个标签页会控制同一实例，只在本机使用。
+本机用浏览器打开 [本机仿真界面](http://127.0.0.1:8877/)，右上角应显示“本机后端 · 独立运行”。通过 [当前状态](http://127.0.0.1:8877/state) 查看 JSON。关闭网页 10 秒后重开，仿真时间应继续增加。关闭终端或按 Ctrl+C 停止后台。打开多个标签页会控制同一实例。
+
+服务默认监听 `0.0.0.0`，启动日志和 `node service.cjs status` 会列出本机局域网访问地址（例如 `http://192.168.50.52:8877/`）；同一局域网内的其它计算机在浏览器打开该地址即可访问同一实例。若其它计算机打不开，先在 Windows 防火墙放行 Node.js 或 TCP 8877 入站规则，并确认两台计算机连通。仅允许本机访问时可设置 `WT_HOST=127.0.0.1`。接口没有登录认证，只应在可信局域网使用，或通过防火墙限制来源地址。
 
 若 8877 已有程序占用，可在 PowerShell 先设置 `$env:WT_PORT=8878` 再运行，用浏览器打开对应端口。可用 `node checks/routes.cjs --http` 复验真实回环 HTTP。
 
 ## Modbus TCP 台架闭环
 
-已实现 PLC Client、WindTwin Server 的首轮 Modbus TCP 接口。独立进程用 CCWE87DF 的双质量模型验证已并网后的变桨与转矩闭环，通信层接收 FC16 写 16 个保持寄存器，发布 FC04 读 24 个输入寄存器。模型按 10 ms 步进，断流、失序和无效帧会冻结模型并在反馈中给出质量位和故障码。寄存器偏移、默认枚举、缩放、会话规则与实测结果见 [Modbus TCP 接口说明](Modbus_TCP接口说明.md)。
+已实现 PLC Client、WindTwin Server 的首轮 Modbus TCP 接口。独立进程用 CCWE87DF 的双质量模型验证已并网后的变桨与转矩闭环，通信层接收 FC16 写 16 个保持寄存器，发布 FC04 读 24 个输入寄存器。模型默认按 10 ms 步进（切换求解器/步长时节拍随之改变），断流、失序和无效帧会冻结模型并在反馈中给出质量位和故障码。寄存器偏移、默认枚举、缩放、会话规则与实测结果见 [Modbus TCP 接口说明](Modbus_TCP接口说明.md)。
 
 ```powershell
 node modbus-server.cjs --port 1502 --wind-profile step --wind-lo 8 --wind-hi 14 --warmup-s 180
@@ -75,7 +79,7 @@ node checks/modbus.cjs
 |---|---|
 | `src/model-format.cjs` | v2 整机与部件、参数单位和跨基准换算、v1 迁移与校验 |
 | `src/engine.cjs` | 算例输入、兼容入口与公共模型调度 |
-| `src/ccwe87df.cjs` | 公共双质量、二维 Cp 查表、控制器、三叶片与 ode3 |
+| `src/ccwe87df.cjs` | 公共双质量、二维 Cp 查表、控制器、三叶片与可选求解器（含自适应 `ode45`） |
 | `src/ccwe87df-data.cjs` | 从原始 SLX 与数值 MAT 提取的参数、表格和来源标识 |
 | `src/session.cjs` | 墙钟调度、单步、暂停、迟到统计 |
 | `src/modbus-*.cjs` | 寄存器契约、模型桥接、动态服务管理、TCP Server 与最小 Client |
@@ -93,12 +97,13 @@ node checks/verify.cjs
 node checks/routes.cjs --http
 node checks/model-import.cjs
 node checks/control-config.cjs
+node checks/solvers.cjs
 node checks/longrun.cjs
 node checks/timing.cjs 60
 node checks/modbus.cjs
 ```
 
-`checks/results.json`、`checks/longrun-example.json`、`checks/timing-example.json` 为旧版留档。数值检查保持 10 ms 控制周期，只缩小积分子步，避免混入控制更新频率的影响。墙钟检查会实际运行约 60 秒。前端步均耗时不包含等待、推送、网络或绘制时间。
+`checks/results.json`、`checks/longrun-example.json`、`checks/timing-example.json` 为旧版留档。默认 `ode3` + 10 ms 的数值结果保持逐位不变；`checks/solvers.cjs` 以紧容差 `ode45` 为参考验证固定求解器随步长收敛，并覆盖步长/求解器校验、稳定边界、指标累计与清零、CLI 与页面控件。固定步长会同时改变控制离散周期，跨步长对照时需留意这一点。墙钟检查会实际运行约 60 秒。前端计算耗时不包含等待、推送、网络或绘制时间。
 
 四种机型均支持两列风速回放和六列逐叶片与转矩指令回放。允许的输入风速为 2～45 m/s，各模型实际有效工况取决于自身气动表和来源资料。风速在行间插值，外部控制指令保持到下一行，回放结束后保持末值。
 
